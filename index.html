@@ -1,6 +1,131 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Сигарета — игра с листками по кругу</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bad+Script&family=Caveat:wght@500;600;700&family=Comfortaa:wght@500;700&family=Marck+Script&family=Neucha&family=Pacifico&family=Pangolin&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --paper-base: #f0e6d2;
+            --paper-line: rgba(110, 128, 145, 0.36);
+            --paper-margin: rgba(188, 72, 62, 0.65);
+            --ink-color: #1d4ed8;
+            --ink-font: 'Caveat', 'Marck Script', cursive;
+            --line-height: 32px;
+            --margin-pos: 58px;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #3b2d23 0%, #231912 65%, #17100b 100%);
+            font-family: 'Comfortaa', sans-serif;
+            color: #2b2119;
+            overflow-x: hidden;
+        }
+        .paper-sheet {
+            position: relative;
+            background-color: var(--paper-base);
+            background-image:
+                linear-gradient(90deg, transparent var(--margin-pos), var(--paper-margin) var(--margin-pos), var(--paper-margin) calc(var(--margin-pos) + 1.5px), transparent calc(var(--margin-pos) + 1.5px)),
+                repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line-height) - 1px), var(--paper-line) calc(var(--line-height) - 1px), var(--paper-line) var(--line-height));
+            border-radius: 18px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+        }
+        .lined-textarea {
+            font-family: var(--ink-font);
+            color: var(--ink-color);
+            font-size: 1.75rem;
+            line-height: var(--line-height);
+            background: transparent;
+            border: none;
+            outline: none;
+            resize: none;
+            width: 100%;
+            min-height: 96px;
+        }
+        .avatar-option {
+            background: rgba(255, 255, 255, 0.55);
+            border: 2px solid transparent;
+            transition: transform 0.12s ease, border-color 0.12s ease;
+        }
+        .avatar-option:hover { transform: scale(1.05); }
+        .avatar-option.selected {
+            background: #fff;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+        }
+        .handwritten {
+            font-family: var(--ink-font);
+        }
+        .fold-line {
+            border-top: 1.5px dashed rgba(110, 97, 80, 0.4);
+        }
+    </style>
+</head>
+<body class="p-3 sm:p-6 flex flex-col items-center justify-start">
+
+    <!-- Тост уведомлений -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-[#2b2119] text-[#f7efe0] text-xs sm:text-sm font-semibold shadow-2xl border border-[#cbb89d]/40 text-center max-w-[90vw]"></div>
+
+    <div class="w-full max-w-2xl">
+        <!-- Заголовок -->
+        <header class="text-center mb-4 sm:mb-6">
+            <h1 class="text-3xl sm:text-5xl font-bold text-[#f7efe0] tracking-tight" style="font-family: 'Playfair Display', serif;">
+                Сигарета
+            </h1>
+            <p class="text-[11px] sm:text-xs tracking-[0.22em] uppercase text-[#d6c4a8] mt-1">
+                Пиши • Загибай • Передавай по кругу
+            </p>
+        </header>
+
+        <!-- ЭКРАН 1: ПРОФИЛЬ И ВХОД -->
+        <section id="viewProfile" class="paper-sheet p-5 sm:p-8 pl-[66px] sm:pl-[80px]">
+            <h2 class="text-xl sm:text-2xl font-bold text-[#2b2119]" style="font-family: 'Playfair Display', serif;">
+                Твой листок
+            </h2>
+            <p class="text-xs text-[#6e6150] mb-4">Выбери ник, персонажа и цвет чернил</p>
+
+            <div class="flex flex-col sm:flex-row items-center gap-4 mb-5">
+                <div id="profilePreviewAvatar" class="w-20 h-20 rounded-full border-4 bg-white overflow-hidden shrink-0 shadow"></div>
+                <div class="w-full">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-[#6e6150] mb-1">Имя игрока</label>
+                    <input id="playerNameInput" type="text" maxlength="18" placeholder="Например, Аня"
+                        class="w-full px-4 py-2.5 rounded-xl bg-white/90 border border-[#cbb89d] text-base font-bold text-[#2b2119] focus:outline-none focus:border-[#8f3028]">
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-[#6e6150] mb-2">Аватар</div>
+                <div id="avatarGrid" class="grid grid-cols-4 sm:grid-cols-7 gap-2"></div>
+            </div>
+
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#6e6150]">Цвет чернил</span>
+                    <span id="selectedColorName" class="text-xs font-bold">Синий</span>
+                </div>
+                <div id="colorGrid" class="flex flex-wrap gap-2.5"></div>
+            </div>
+
+            <button id="createRoomBtn" class="w-full py-3.5 rounded-2xl bg-[#9e625a] hover:bg-[#8c524a] text-[#fff8ee] font-bold text-sm sm:text-base shadow-lg transition disabled:opacity-60 mb-3">
+                Создать комнату для друзей
+            </button>
+
+            <div class="flex gap-2">
+                <input id="joinCodeInput" type="text" maxlength="4" placeholder="ABCD"
+                    class="flex-1 px-4 py-3 rounded-2xl bg-white/90 border border-[#cbb89d] text-center font-mono font-bold uppercase tracking-widest text-base text-[#2b2119] focus:outline-none focus:border-[#2b2119]">
+                <button id="joinRoomBtn" class="px-5 sm:px-7 py-3 rounded-2xl bg-[#2b2119] hover:bg-[#3f3126] text-[#f7efe0] font-bold text-sm shadow transition disabled:opacity-60">
+                    Войти →
+                </button>
+            </div>
+        </section>
+
         <!-- ЭКРАН 2: ЛОББИ -->
-        <section id="viewLobby" class="hidden paper-sheet p-5 sm:p-8 pl-[58px] sm:pl-[76px]">
+        <section id="viewLobby" class="hidden paper-sheet p-5 sm:p-8 pl-[66px] sm:pl-[80px]">
             <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
                 <div>
                     <h2 class="text-xl sm:text-2xl font-bold text-[#2b2119]" style="font-family: 'Playfair Display', serif;">
@@ -31,7 +156,25 @@
             </div>
 
             <div class="mb-5">
-<!-- ... existing code ... -->
+                <div class="flex items-center justify-between mb-2.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-[#6e6150]">
+                        Игроки (<span id="playerCountText">1</span>)
+                    </span>
+                    <button id="addBotBtn" class="hidden px-3 py-1 rounded-lg bg-[#2b2119]/10 hover:bg-[#2b2119]/20 text-xs font-semibold text-[#2b2119]">
+                        + Бот
+                    </button>
+                </div>
+                <div id="lobbyPlayersList" class="space-y-2"></div>
+            </div>
+
+            <button id="startGameBtn" class="w-full py-3.5 rounded-2xl bg-[#2b2119] hover:bg-[#3f3126] text-[#f7efe0] font-bold text-sm sm:text-base shadow-lg transition disabled:opacity-50">
+                Начать игру
+            </button>
+            <p id="lobbyWaitHint" class="hidden text-center text-xs text-[#6e6150] mt-2">
+                Ждём, пока создатель комнаты начнёт игру…
+            </p>
+        </section>
+
         <!-- ЭКРАН 3: ИГРОВОЙ ПРОЦЕСС -->
         <section id="viewGame" class="hidden">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
@@ -52,8 +195,34 @@
                 </div>
             </div>
 
-            <div id="activeSheet" class="paper-sheet p-5 sm:p-8 pl-[58px] sm:pl-[76px]">
-<!-- ... existing code ... -->
+            <div id="activeSheet" class="paper-sheet p-5 sm:p-8 pl-[66px] sm:pl-[80px]">
+                <div id="gameInputBlock">
+                    <h2 id="currentQuestionLabel" class="text-2xl sm:text-3xl font-bold text-[#2b2119]" style="font-family: 'Playfair Display', serif;">
+                        Кто?
+                    </h2>
+                    <p id="currentQuestionHint" class="text-xs text-[#6e6150] mb-4">Например: Сонный енот</p>
+
+                    <div class="bg-white/40 rounded-xl p-2 mb-4 border border-[#cbb89d]/60">
+                        <textarea id="answerInput" rows="3" maxlength="140" class="lined-textarea" placeholder="Пиши сюда…"></textarea>
+                    </div>
+
+                    <button id="submitAnswerBtn" class="w-full py-3.5 rounded-2xl bg-[#8f3028] hover:bg-[#a3382f] text-[#fff8ee] font-bold text-sm sm:text-base shadow-lg transition">
+                        Загнуть и передать →
+                    </button>
+                </div>
+
+                <div id="gameWaitingBlock" class="hidden py-8 text-center">
+                    <div class="text-4xl mb-2">✉️</div>
+                    <h3 class="text-xl font-bold text-[#2b2119] mb-1" style="font-family: 'Playfair Display', serif;">
+                        Листок загнут!
+                    </h3>
+                    <p class="text-xs sm:text-sm text-[#6e6150]">
+                        Ждём остальных игроков…
+                    </p>
+                </div>
+            </div>
+        </section>
+
         <!-- ЭКРАН 4: ФИНАЛЬНЫЙ РАЗВОРОТ ИСТОРИЙ -->
         <section id="viewResults" class="hidden">
             <div class="bg-[#f0e6d2]/95 rounded-2xl p-3 sm:p-4 mb-3 shadow-xl border border-[#cbb89d]">
@@ -76,7 +245,92 @@
                         В лобби
                     </button>
                 </div>
-<!-- ... existing code ... -->
+
+                <!-- Очередь игроков -->
+                <div id="readersQueue" class="flex items-center gap-2 overflow-x-auto pb-1 mb-2"></div>
+
+                <!-- Озвучка -->
+                <div class="flex items-center gap-2 flex-wrap pt-2 border-t border-[#cbb89d]/60">
+                    <button id="readStoryBtn" class="px-3 py-1.5 rounded-xl bg-[#8f3028] hover:bg-[#a3382f] text-white text-xs font-semibold shadow transition">
+                        🔊 Озвучить раскрытое
+                    </button>
+                    <button id="stopSpeechBtn" class="hidden px-3 py-1.5 rounded-xl bg-[#2b2119] text-white text-xs font-semibold">
+                        ■ Стоп
+                    </button>
+                </div>
+            </div>
+
+            <!-- Развёрнутый листок -->
+            <div class="paper-sheet p-5 sm:p-8 pl-[66px] sm:pl-[80px] min-h-[260px]">
+                <div id="storyLinesContainer" class="space-y-3 mb-5"></div>
+
+                <div class="text-center pt-2">
+                    <button id="revealNextLineBtn" class="hidden w-full py-3.5 rounded-2xl bg-[#8f3028] hover:bg-[#a3382f] text-white font-bold text-sm sm:text-base shadow-lg transition">
+                        Раскрыть строчку
+                    </button>
+                    <button id="nextReaderBtn" class="hidden w-full py-3.5 rounded-2xl bg-[#2b2119] hover:bg-[#3f3126] text-[#f7efe0] font-bold text-sm sm:text-base shadow-lg transition">
+                        Передать ход →
+                    </button>
+                    <p id="waitingReaderHint" class="hidden text-xs sm:text-sm text-[#6e6150] font-medium py-2"></p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD0VL2So8vUEzafDb-yF-pKvfoCd8R6BaI",
+            authDomain: "sigareta-5d579.firebaseapp.com",
+            projectId: "sigareta-5d579",
+            storageBucket: "sigareta-5d579.firebasestorage.app",
+            messagingSenderId: "1011117923112",
+            appId: "1:1011117923112:web:bdc3e06a681fa6497e4e1d",
+            measurementId: "G-FC3FJVC0LG"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const roomRef = (code) => doc(db, 'rooms', code.toUpperCase());
+
+        /* ============================
+           1. ДАННЫЕ ИГРЫ
+        ============================ */
+        const QUESTIONS = [
+            { q: 'Кто?', hint: 'Например: Сонный енот', bots: ['Уставший голубь', 'Бывшая училка', 'Дед в тапочках', 'Грустный банан'] },
+            { q: 'С кем?', hint: 'Например: с говорящим кактусом', bots: ['с налоговым инспектором', 'со своим отражением', 'с плюшевым тигром', 'с соседом снизу'] },
+            { q: 'Где?', hint: 'Например: в лифте между этажами', bots: ['на крыше гаража', 'в очереди за гречкой', 'в шкафу с шубами', 'в ночном автобусе'] },
+            { q: 'Когда?', hint: 'Например: в три часа ночи', bots: ['ровно в полдень', 'в понедельник утром', 'во время грозы', 'на прошлый Новый год'] },
+            { q: 'Что делали?', hint: 'Например: спорили о смысле жизни', bots: ['жарили пельмени', 'танцевали ламбаду', 'искали потерянный носок', 'пели караоке'] },
+            { q: 'Что из этого вышло?', hint: 'Например: приехали соседи', bots: ['все расплакались от смеха', 'отключился свет', 'их выгнали за шум', 'пришлось жениться'] },
+            { q: 'Мораль?', hint: 'Например: не ешь жёлтый снег', bots: ['никогда не верь котам', 'всегда бери с собой зонт', 'сон важнее славы', 'жизнь любит смелых'] }
+        ];
+
+        const INK_COLORS = [
+            { hex: '#1d4ed8', name: 'Синий' },
+            { hex: '#1e293b', name: 'Графит' },
+            { hex: '#991b1b', name: 'Бордо' },
+            { hex: '#047857', name: 'Изумруд' },
+            { hex: '#6d28d9', name: 'Фиолетовый' },
+            { hex: '#c2410c', name: 'Ржавый' },
+            { hex: '#be185d', name: 'Малиновый' },
+            { hex: '#57534e', name: 'Сепия' }
+        ];
+
+        const AVATARS = [
+            { id: 'hare', font: "'Caveat', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#f5ede0"/><ellipse cx="24" cy="18" rx="5" ry="13" fill="#fff" stroke="#2b2119" stroke-width="2"/><ellipse cx="40" cy="18" rx="5" ry="13" fill="#fff" stroke="#2b2119" stroke-width="2"/><circle cx="32" cy="36" r="14" fill="#fff" stroke="#2b2119" stroke-width="2"/><circle cx="27" cy="34" r="2" fill="#2b2119"/><circle cx="37" cy="34" r="2" fill="#2b2119"/><circle cx="32" cy="38" r="2" fill="#d97777"/><line x1="34" y1="42" x2="50" y2="45" stroke="#fff" stroke-width="4" stroke-linecap="round"/><line x1="34" y1="42" x2="50" y2="45" stroke="#2b2119" stroke-width="1"/><circle cx="51" cy="45" r="2" fill="#ef4444"/></svg>` },
+            { id: 'wolf', font: "'Neucha', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#e5e7eb"/><polygon points="18,30 22,12 30,24" fill="#6b7280" stroke="#2b2119" stroke-width="2"/><polygon points="46,30 42,12 34,24" fill="#6b7280" stroke="#2b2119" stroke-width="2"/><circle cx="32" cy="36" r="14" fill="#9ca3af" stroke="#2b2119" stroke-width="2"/><circle cx="27" cy="34" r="2" fill="#2b2119"/><circle cx="37" cy="34" r="2" fill="#2b2119"/><circle cx="32" cy="39" r="3" fill="#111827"/></svg>` },
+            { id: 'fox', font: "'Marck Script', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#ffedd5"/><polygon points="17,30 19,12 29,24" fill="#ea580c" stroke="#2b2119" stroke-width="2"/><polygon points="47,30 45,12 35,24" fill="#ea580c" stroke="#2b2119" stroke-width="2"/><circle cx="32" cy="36" r="14" fill="#f97316" stroke="#2b2119" stroke-width="2"/><circle cx="27" cy="34" r="2" fill="#2b2119"/><circle cx="37" cy="34" r="2" fill="#2b2119"/><circle cx="32" cy="40" r="2.5" fill="#2b2119"/></svg>` },
+            { id: 'lion', font: "'Pangolin', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#fef3c7"/><circle cx="32" cy="34" r="19" fill="#b45309" stroke="#2b2119" stroke-width="2"/><circle cx="32" cy="34" r="13" fill="#fbbf24" stroke="#2b2119" stroke-width="2"/><circle cx="27" cy="32" r="2" fill="#2b2119"/><circle cx="37" cy="32" r="2" fill="#2b2119"/><circle cx="32" cy="37" r="2.5" fill="#2b2119"/></svg>` },
+            { id: 'cat', font: "'Bad Script', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#e2e8f0"/><polygon points="19,30 20,14 29,24" fill="#334155" stroke="#0f172a" stroke-width="2"/><polygon points="45,30 44,14 35,24" fill="#334155" stroke="#0f172a" stroke-width="2"/><circle cx="32" cy="36" r="14" fill="#1e293b" stroke="#0f172a" stroke-width="2"/><circle cx="27" cy="34" r="2.5" fill="#86efac"/><circle cx="37" cy="34" r="2.5" fill="#86efac"/></svg>` },
+            { id: 'clown', font: "'Pacifico', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#fce7f3"/><circle cx="19" cy="30" r="8" fill="#ef4444"/><circle cx="45" cy="30" r="8" fill="#ef4444"/><circle cx="32" cy="34" r="14" fill="#fff" stroke="#2b2119" stroke-width="2"/><circle cx="27" cy="31" r="2" fill="#2b2119"/><circle cx="37" cy="31" r="2" fill="#2b2119"/><circle cx="32" cy="36" r="4" fill="#ef4444"/></svg>` },
+            { id: 'old', font: "'Caveat', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#ede9fe"/><circle cx="32" cy="33" r="14" fill="#fed7aa" stroke="#2b2119" stroke-width="2"/><path d="M18 36 Q32 54 46 36" fill="#e5e7eb" stroke="#2b2119" stroke-width="2"/><circle cx="26" cy="30" r="4" fill="none" stroke="#2b2119" stroke-width="1.8"/><circle cx="38" cy="30" r="4" fill="none" stroke="#2b2119" stroke-width="1.8"/></svg>` }
+        ];
+
+        const BOT_NAMES = ['Боря-бот', 'Клава-бот', 'Жора-бот', 'Миша-бот'];
+
         /* ============================
            2. СОСТОЯНИЕ ИГРЫ
         ============================ */
@@ -89,14 +343,9 @@
             roomData: null,
             unsubscribeRoom: null,
             currentStoryIndex: 0,
-            viewingStoryIdx: null, // null = следим за активным листком, число = смотрим прошлый
-            inLobbyLocal: false, // самостоятельный возврат в лобби после игры
+            viewingStoryIdx: null,
+            inLobbyLocal: false,
             lastRenderedRound: -1,
-            ttsEnabled: true,
-            voiceURI: '',
-            speechRate: 1.2,
-            isSpeaking: false,
-            isPaused: false,
             speechCancelled: false
         };
 
@@ -104,7 +353,19 @@
            3. ЭЛЕМЕНТЫ
         ============================ */
         const els = {
-<!-- ... existing code ... -->
+            toast: document.getElementById('toast'),
+            viewProfile: document.getElementById('viewProfile'),
+            viewLobby: document.getElementById('viewLobby'),
+            viewGame: document.getElementById('viewGame'),
+            viewResults: document.getElementById('viewResults'),
+            profilePreviewAvatar: document.getElementById('profilePreviewAvatar'),
+            playerNameInput: document.getElementById('playerNameInput'),
+            avatarGrid: document.getElementById('avatarGrid'),
+            colorGrid: document.getElementById('colorGrid'),
+            selectedColorName: document.getElementById('selectedColorName'),
+            createRoomBtn: document.getElementById('createRoomBtn'),
+            joinCodeInput: document.getElementById('joinCodeInput'),
+            joinRoomBtn: document.getElementById('joinRoomBtn'),
             roomCodeText: document.getElementById('roomCodeText'),
             copyRoomCodeBtn: document.getElementById('copyRoomCodeBtn'),
             toggleEditProfileBtn: document.getElementById('toggleEditProfileBtn'),
@@ -115,14 +376,183 @@
             playerCountText: document.getElementById('playerCountText'),
             addBotBtn: document.getElementById('addBotBtn'),
             lobbyPlayersList: document.getElementById('lobbyPlayersList'),
-<!-- ... existing code ... -->
+            startGameBtn: document.getElementById('startGameBtn'),
+            lobbyWaitHint: document.getElementById('lobbyWaitHint'),
             roundNumberText: document.getElementById('roundNumberText'),
             sheetOwnerHint: document.getElementById('sheetOwnerHint'),
             miniStatusBar: document.getElementById('miniStatusBar'),
             hostEndGameBtn: document.getElementById('hostEndGameBtn'),
             playerLeaveGameBtn: document.getElementById('playerLeaveGameBtn'),
             activeSheet: document.getElementById('activeSheet'),
-<!-- ... existing code ... -->
+            gameInputBlock: document.getElementById('gameInputBlock'),
+            gameWaitingBlock: document.getElementById('gameWaitingBlock'),
+            currentQuestionLabel: document.getElementById('currentQuestionLabel'),
+            currentQuestionHint: document.getElementById('currentQuestionHint'),
+            answerInput: document.getElementById('answerInput'),
+            submitAnswerBtn: document.getElementById('submitAnswerBtn'),
+            prevStoryBtn: document.getElementById('prevStoryBtn'),
+            nextStoryBtn: document.getElementById('nextStoryBtn'),
+            storyIndexText: document.getElementById('storyIndexText'),
+            storyTotalText: document.getElementById('storyTotalText'),
+            readerTurnBadge: document.getElementById('readerTurnBadge'),
+            readersQueue: document.getElementById('readersQueue'),
+            readStoryBtn: document.getElementById('readStoryBtn'),
+            stopSpeechBtn: document.getElementById('stopSpeechBtn'),
+            playAgainBtn: document.getElementById('playAgainBtn'),
+            storyLinesContainer: document.getElementById('storyLinesContainer'),
+            revealNextLineBtn: document.getElementById('revealNextLineBtn'),
+            nextReaderBtn: document.getElementById('nextReaderBtn'),
+            waitingReaderHint: document.getElementById('waitingReaderHint')
+        };
+
+        /* ============================
+           4. УТИЛИТЫ
+        ============================ */
+        let toastTimer = null;
+        function showToast(msg) {
+            els.toast.textContent = msg;
+            els.toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 3200);
+        }
+
+        function switchView(view) {
+            els.viewProfile.classList.toggle('hidden', view !== 'profile');
+            els.viewLobby.classList.toggle('hidden', view !== 'lobby');
+            els.viewGame.classList.toggle('hidden', view !== 'game');
+            els.viewResults.classList.toggle('hidden', view !== 'results');
+        }
+
+        function getAvatarObj(id) {
+            return AVATARS.find(a => a.id === id) || AVATARS[0];
+        }
+
+        function applyInkColor(hex) {
+            document.documentElement.style.setProperty('--ink-color', hex);
+            els.profilePreviewAvatar.style.borderColor = hex;
+            const c = INK_COLORS.find(i => i.hex === hex);
+            els.selectedColorName.textContent = c ? c.name : '';
+            els.selectedColorName.style.color = hex;
+        }
+
+        function applyAvatarFont(avatarId) {
+            const av = getAvatarObj(avatarId);
+            document.documentElement.style.setProperty('--ink-font', av.font);
+        }
+
+        function isHost() {
+            return state.roomData && state.roomData.hostId === state.myId;
+        }
+
+        function genRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+            return code;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+        }
+
+        /* ============================
+           5. ПРОФИЛЬ
+        ============================ */
+        function renderProfilePickers() {
+            els.profilePreviewAvatar.innerHTML = getAvatarObj(state.avatar).svg;
+            applyInkColor(state.color);
+            applyAvatarFont(state.avatar);
+
+            els.avatarGrid.innerHTML = '';
+            AVATARS.forEach(av => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'avatar-option rounded-xl p-1 flex items-center justify-center';
+                if (av.id === state.avatar) {
+                    btn.classList.add('selected');
+                    btn.style.borderColor = state.color;
+                }
+                btn.innerHTML = `<div class="w-10 h-10 rounded-full overflow-hidden">${av.svg}</div>`;
+                btn.addEventListener('click', () => {
+                    state.avatar = av.id;
+                    renderProfilePickers();
+                });
+                els.avatarGrid.appendChild(btn);
+            });
+
+            els.colorGrid.innerHTML = '';
+            INK_COLORS.forEach(c => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-8 h-8 rounded-full border-2 transition-transform';
+                btn.style.backgroundColor = c.hex;
+                btn.style.borderColor = c.hex === state.color ? '#2b2119' : 'rgba(255,255,255,0.9)';
+                if (c.hex === state.color) btn.classList.add('scale-110', 'shadow');
+                btn.addEventListener('click', () => {
+                    state.color = c.hex;
+                    renderProfilePickers();
+                });
+                els.colorGrid.appendChild(btn);
+            });
+        }
+
+        /* ============================
+           6. FIREBASE ЛОББИ И КОМНАТЫ
+        ============================ */
+        async function createRoom() {
+            const name = els.playerNameInput.value.trim();
+            if (!name) { showToast('Сначала введи имя!'); return; }
+            state.playerName = name;
+            els.createRoomBtn.disabled = true;
+            try {
+                const code = genRoomCode();
+                const me = { id: state.myId, name, avatar: state.avatar, color: state.color, isBot: false };
+                await setDoc(roomRef(code), {
+                    code,
+                    hostId: state.myId,
+                    phase: 'lobby',
+                    round: 0,
+                    players: [me],
+                    answers: {},
+                    storiesJson: '[]',
+                    revealStoryIdx: 0,
+                    revealedCount: 0,
+                    createdAt: Date.now()
+                });
+                subscribeToRoom(code);
+            } catch (err) {
+                console.error(err);
+                showToast('Не удалось создать комнату. Проверь Firestore Rules.');
+            } finally {
+                els.createRoomBtn.disabled = false;
+            }
+        }
+
+        async function joinRoom() {
+            const name = els.playerNameInput.value.trim();
+            const code = els.joinCodeInput.value.trim().toUpperCase();
+            if (!name) { showToast('Сначала введи имя!'); return; }
+            if (code.length < 4) { showToast('Введи 4-значный код комнаты!'); return; }
+            state.playerName = name;
+            els.joinRoomBtn.disabled = true;
+            try {
+                const snap = await getDoc(roomRef(code));
+                if (!snap.exists()) { showToast('Комната с таким кодом не найдена'); return; }
+                const data = snap.data();
+                const players = Array.isArray(data.players) ? [...data.players] : [];
+                if (!players.some(p => p.id === state.myId)) {
+                    players.push({ id: state.myId, name, avatar: state.avatar, color: state.color, isBot: false });
+                    await updateDoc(roomRef(code), { players });
+                }
+                subscribeToRoom(code);
+            } catch (err) {
+                console.error(err);
+                showToast('Ошибка входа в комнату');
+            } finally {
+                els.joinRoomBtn.disabled = false;
+            }
+        }
+
         function subscribeToRoom(code) {
             if (state.unsubscribeRoom) state.unsubscribeRoom();
             state.roomCode = code.toUpperCase();
@@ -132,15 +562,15 @@
 
             state.unsubscribeRoom = onSnapshot(roomRef(state.roomCode), (snap) => {
                 if (!snap.exists()) {
-                    showToast('Комната не найдена');
+                    showToast('Комната удалена');
                     leaveRoomLocal();
                     return;
                 }
                 state.roomData = snap.data();
                 handleRoomUpdate();
             }, (err) => {
-                console.error('Ошибка Firestore:', err);
-                showToast('Ошибка связи с базой. Проверь Test mode в Firestore.');
+                console.error(err);
+                showToast('Ошибка связи с базой данных');
             });
         }
 
@@ -152,7 +582,7 @@
                     const updatedPlayers = data.players.filter(p => p.id !== state.myId);
                     await updateDoc(roomRef(code), { players: updatedPlayers });
                 } catch (e) {
-                    console.error('Не удалось удалить игрока из лобби:', e);
+                    console.error(e);
                 }
             }
             leaveRoomLocal();
@@ -174,24 +604,10 @@
                 updateDoc(roomRef(state.roomCode), { players: updatedPlayers }).catch(() => {});
             }
         });
-<!-- ... existing code ... -->
-        els.leaveRoomBtn.addEventListener('click', removeSelfAndLeave);
-        els.playerLeaveGameBtn.addEventListener('click', removeSelfAndLeave);
-        els.hostEndGameBtn.addEventListener('click', async () => {
-            if (!isHost()) return;
-            await updateDoc(roomRef(state.roomCode), {
-                phase: 'lobby',
-                round: 0,
-                answers: {},
-                revealStoryIdx: 0,
-                revealedCount: 0
-            });
-        });
 
         function handleRoomUpdate() {
             const data = state.roomData;
             if (!data) return;
-
             if (data.phase === 'lobby') {
                 state.inLobbyLocal = false;
                 state.viewingStoryIdx = null;
@@ -213,7 +629,37 @@
             }
         }
 
-        /* Редактор аватара и цвета прямо в лобби */
+        function renderLobby() {
+            const data = state.roomData;
+            const players = data.players || [];
+            els.roomCodeText.textContent = data.code;
+            els.playerCountText.textContent = players.length;
+
+            const host = isHost();
+            els.addBotBtn.classList.toggle('hidden', !host);
+            els.startGameBtn.classList.toggle('hidden', !host);
+            els.lobbyWaitHint.classList.toggle('hidden', host);
+            els.startGameBtn.disabled = players.length < 2;
+
+            els.lobbyPlayersList.innerHTML = '';
+            players.forEach((p) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/75 border border-[#d6c4a8]';
+                const av = getAvatarObj(p.avatar);
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-full overflow-hidden border-2 bg-white" style="border-color:${p.color}">${av.svg}</div>
+                        <div>
+                            <div class="text-sm font-bold text-[#2b2119]">${escapeHtml(p.name)} ${p.id === state.myId ? '<span class="text-[11px] font-normal text-[#6e6150]">(ты)</span>' : ''}</div>
+                            <div class="text-[10px] text-[#6e6150]">${p.id === data.hostId ? 'Создатель' : (p.isBot ? 'Бот' : 'Игрок')}</div>
+                        </div>
+                    </div>
+                `;
+                els.lobbyPlayersList.appendChild(row);
+            });
+        }
+
+        /* Редактор внешности в лобби */
         els.toggleEditProfileBtn.addEventListener('click', () => {
             els.lobbyProfileEditor.classList.toggle('hidden');
             renderLobbyProfileEditor();
@@ -222,8 +668,6 @@
         async function updateMyProfileInRoom(newAvatar, newColor) {
             state.avatar = newAvatar;
             state.color = newColor;
-            applyInkColor(newColor);
-            applyAvatarFont(newAvatar);
             renderProfilePickers();
             renderLobbyProfileEditor();
             if (!state.roomCode || !state.roomData) return;
@@ -232,9 +676,7 @@
             );
             try {
                 await updateDoc(roomRef(state.roomCode), { players });
-            } catch (e) {
-                console.error(e);
-            }
+            } catch (e) { console.error(e); }
         }
 
         function renderLobbyProfileEditor() {
@@ -243,15 +685,11 @@
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'avatar-option rounded-xl p-1 flex items-center justify-center';
-                if (av.id === state.avatar) {
-                    btn.classList.add('selected');
-                    btn.style.borderColor = state.color;
-                }
+                if (av.id === state.avatar) { btn.classList.add('selected'); btn.style.borderColor = state.color; }
                 btn.innerHTML = `<div class="w-9 h-9 rounded-full overflow-hidden">${av.svg}</div>`;
                 btn.addEventListener('click', () => updateMyProfileInRoom(av.id, state.color));
                 els.lobbyAvatarGrid.appendChild(btn);
             });
-
             els.lobbyColorGrid.innerHTML = '';
             INK_COLORS.forEach(c => {
                 const btn = document.createElement('button');
@@ -264,7 +702,66 @@
                 els.lobbyColorGrid.appendChild(btn);
             });
         }
-<!-- ... existing code ... -->
+
+        els.copyRoomCodeBtn.addEventListener('click', () => {
+            const ta = document.createElement('textarea');
+            ta.value = state.roomCode;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            showToast(`Код ${state.roomCode} скопирован!`);
+        });
+
+        els.addBotBtn.addEventListener('click', async () => {
+            if (!isHost()) return;
+            const players = [...(state.roomData.players || [])];
+            const botNum = players.filter(p => p.isBot).length;
+            const bot = {
+                id: 'bot_' + Math.random().toString(36).slice(2, 8),
+                name: BOT_NAMES[botNum % BOT_NAMES.length],
+                avatar: AVATARS[(players.length + 1) % AVATARS.length].id,
+                color: INK_COLORS[(players.length + 2) % INK_COLORS.length].hex,
+                isBot: true
+            };
+            players.push(bot);
+            await updateDoc(roomRef(state.roomCode), { players });
+        });
+
+        els.startGameBtn.addEventListener('click', async () => {
+            if (!isHost()) return;
+            const players = state.roomData.players || [];
+            if (players.length < 2) { showToast('Нужно минимум 2 игрока (можно добавить бота)'); return; }
+            const emptyStories = players.map(() => []);
+            await updateDoc(roomRef(state.roomCode), {
+                phase: 'playing',
+                round: 0,
+                answers: {},
+                storiesJson: JSON.stringify(emptyStories),
+                revealStoryIdx: 0,
+                revealedCount: 0
+            });
+        });
+
+        els.leaveRoomBtn.addEventListener('click', removeSelfAndLeave);
+        els.playerLeaveGameBtn.addEventListener('click', removeSelfAndLeave);
+        els.hostEndGameBtn.addEventListener('click', async () => {
+            if (!isHost()) return;
+            await updateDoc(roomRef(state.roomCode), {
+                phase: 'lobby', round: 0, answers: {}, revealStoryIdx: 0, revealedCount: 0
+            });
+        });
+
+        /* ============================
+           7. ИГРОВОЙ ПРОЦЕСС
+        ============================ */
+        function renderGameRound() {
+            const data = state.roomData;
+            const round = data.round || 0;
+            const players = data.players || [];
+            const answers = data.answers || {};
+            const qObj = QUESTIONS[round] || QUESTIONS[0];
+
             els.roundNumberText.textContent = round + 1;
             const myIdx = players.findIndex(p => p.id === state.myId);
             const storyIdx = myIdx >= 0 ? (myIdx + round) % players.length : 0;
@@ -276,8 +773,103 @@
             els.hostEndGameBtn.classList.toggle('hidden', !host);
             els.playerLeaveGameBtn.classList.toggle('hidden', host);
 
+            if (state.lastRenderedRound !== round) {
+                els.answerInput.value = '';
+                state.lastRenderedRound = round;
+            }
+
             const alreadySubmitted = Boolean(answers[state.myId]);
-<!-- ... existing code ... -->
+            els.gameInputBlock.classList.toggle('hidden', alreadySubmitted);
+            els.gameWaitingBlock.classList.toggle('hidden', !alreadySubmitted);
+
+            // Мини-статус
+            els.miniStatusBar.innerHTML = '';
+            players.forEach(p => {
+                const done = Boolean(answers[p.id] || p.isBot);
+                const dot = document.createElement('span');
+                dot.className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${done ? 'bg-[#047857] text-white' : 'bg-[#f0e6d2]/60 text-[#2b2119]'}`;
+                dot.textContent = p.name.slice(0, 6);
+                els.miniStatusBar.appendChild(dot);
+            });
+
+            if (host) checkAdvanceRound();
+        }
+
+        els.submitAnswerBtn.addEventListener('click', async () => {
+            const text = els.answerInput.value.trim();
+            if (!text) { showToast('Напиши хоть пару слов!'); return; }
+            els.submitAnswerBtn.disabled = true;
+            try {
+                await updateDoc(roomRef(state.roomCode), {
+                    [`answers.${state.myId}`]: text
+                });
+            } catch (e) {
+                console.error(e);
+                showToast('Не удалось отправить ответ');
+            } finally {
+                els.submitAnswerBtn.disabled = false;
+            }
+        });
+
+        async function checkAdvanceRound() {
+            const data = state.roomData;
+            if (!data || data.phase !== 'playing') return;
+            const players = data.players || [];
+            const answers = data.answers || {};
+            const humans = players.filter(p => !p.isBot);
+            const allHumansDone = humans.every(p => Boolean(answers[p.id]));
+            if (!allHumansDone) return;
+
+            const round = data.round || 0;
+            const qObj = QUESTIONS[round];
+            const stories = JSON.parse(data.storiesJson || '[]');
+
+            players.forEach((p, idx) => {
+                const storyIdx = (idx + round) % players.length;
+                if (!stories[storyIdx]) stories[storyIdx] = [];
+                const text = p.isBot
+                    ? qObj.bots[Math.floor(Math.random() * qObj.bots.length)]
+                    : (answers[p.id] || '...');
+                stories[storyIdx].push({
+                    q: qObj.q,
+                    text,
+                    author: p.name,
+                    avatar: p.avatar,
+                    color: p.color
+                });
+            });
+
+            if (round + 1 < QUESTIONS.length) {
+                await updateDoc(roomRef(state.roomCode), {
+                    round: round + 1,
+                    answers: {},
+                    storiesJson: JSON.stringify(stories)
+                });
+            } else {
+                await updateDoc(roomRef(state.roomCode), {
+                    phase: 'results',
+                    storiesJson: JSON.stringify(stories),
+                    revealStoryIdx: 0,
+                    revealedCount: 0
+                });
+            }
+        }
+
+        /* ============================
+           8. ФИНАЛ: ПООЧЕРЁДНОЕ РАСКРЫТИЕ
+        ============================ */
+        function canControlReveal() {
+            const data = state.roomData;
+            if (!data) return false;
+            const players = data.players || [];
+            const activeIdx = data.revealStoryIdx || 0;
+            const reader = players[activeIdx % players.length];
+            if (!reader) return isHost();
+            if (reader.id === state.myId) return true;
+            if (reader.isBot && isHost()) return true;
+            return false;
+        }
+
         function renderResults() {
             const data = state.roomData;
             const stories = JSON.parse((data && data.storiesJson) || '[]');
@@ -304,7 +896,46 @@
             els.readerTurnBadge.textContent = isViewingPast
                 ? 'Просмотр прошлого листка'
                 : (activeReader.id === state.myId ? 'Твоя очередь раскрывать!' : `Читает: ${activeReader.name}`);
-<!-- ... existing code ... -->
+
+            // Очередь аватаров
+            els.readersQueue.innerHTML = '';
+            players.forEach((p, idx) => {
+                const isActive = idx === activeIdx;
+                const badge = document.createElement('div');
+                badge.className = `flex items-center gap-1.5 px-2.5 py-1 rounded-full shrink-0 border ${isActive ? 'bg-[#8f3028] text-white border-[#8f3028] shadow' : 'bg-white/70 text-[#2b2119] border-[#cbb89d]'}`;
+                badge.innerHTML = `<div class="w-5 h-5 rounded-full overflow-hidden bg-white">${getAvatarObj(p.avatar).svg}</div><span class="text-[11px] font-bold">${escapeHtml(p.name)}</span>`;
+                els.readersQueue.appendChild(badge);
+            });
+
+            // Строчки листка
+            els.storyLinesContainer.innerHTML = '';
+            current.forEach((line, idx) => {
+                const shown = idx < revealedCount;
+                const row = document.createElement('div');
+                row.className = `pt-2.5 ${idx > 0 ? 'fold-line' : ''}`;
+                if (shown) {
+                    const av = getAvatarObj(line.avatar);
+                    row.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 mb-0.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#6e6150]">${escapeHtml(line.q)}</span>
+                            <span class="flex items-center gap-1 text-[10px] text-[#6e6150]">
+                                <span class="w-4 h-4 rounded-full overflow-hidden inline-block">${av.svg}</span>
+                                ${escapeHtml(line.author)}
+                            </span>
+                        </div>
+                        <div class="text-2xl sm:text-3xl leading-snug" style="font-family:${av.font}; color:${line.color}">
+                            ${escapeHtml(line.text)}
+                        </div>
+                    `;
+                } else {
+                    row.innerHTML = `
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-[#6e6150]/60">${escapeHtml(line.q)}</div>
+                        <div class="text-sm italic text-[#6e6150]/50 py-1">— скрыто (загнуто) —</div>
+                    `;
+                }
+                els.storyLinesContainer.appendChild(row);
+            });
+
             // Кнопки управления раскрытием
             if (isViewingPast) {
                 els.revealNextLineBtn.classList.add('hidden');
@@ -340,26 +971,32 @@
             }
         }
 
+        els.revealNextLineBtn.addEventListener('click', async () => {
+            if (!canControlReveal()) return;
+            const nextCount = (state.roomData.revealedCount || 0) + 1;
+            await updateDoc(roomRef(state.roomCode), { revealedCount: nextCount });
+        });
+
+        els.nextReaderBtn.addEventListener('click', async () => {
+            if (!canControlReveal()) return;
+            const nextIdx = (state.roomData.revealStoryIdx || 0) + 1;
+            await updateDoc(roomRef(state.roomCode), { revealStoryIdx: nextIdx, revealedCount: 0 });
+        });
+
         els.prevStoryBtn.addEventListener('click', () => {
             stopSpeech();
             const activeIdx = state.roomData?.revealStoryIdx || 0;
             const cur = state.viewingStoryIdx !== null ? state.viewingStoryIdx : activeIdx;
-            if (cur > 0) {
-                state.viewingStoryIdx = cur - 1;
-                renderResults();
-            }
+            if (cur > 0) { state.viewingStoryIdx = cur - 1; renderResults(); }
         });
 
         els.nextStoryBtn.addEventListener('click', () => {
             stopSpeech();
             const activeIdx = state.roomData?.revealStoryIdx || 0;
             const cur = state.viewingStoryIdx !== null ? state.viewingStoryIdx : activeIdx;
-            if (cur < activeIdx) {
-                state.viewingStoryIdx = cur + 1 === activeIdx ? null : cur + 1;
-                renderResults();
-            }
+            if (cur < activeIdx) { state.viewingStoryIdx = cur + 1 === activeIdx ? null : cur + 1; renderResults(); }
         });
-<!-- ... existing code ... -->
+
         els.playAgainBtn.addEventListener('click', () => {
             stopSpeech();
             state.inLobbyLocal = true;
@@ -369,25 +1006,35 @@
             showToast('Ты вернулась в лобби. Остальные могут дочитывать истории.');
         });
 
-        /* Настройки ИИ-озвучки (с фиксом для ПК/iOS/Android) */
+        /* ============================
+           9. РУССКАЯ ОЗВУЧКА
+        ============================ */
         function getBestRussianVoice() {
             if (!('speechSynthesis' in window)) return null;
             const voices = speechSynthesis.getVoices();
-            if (state.voiceURI) {
-                const picked = voices.find(v => v.voiceURI === state.voiceURI);
-                if (picked) return picked;
-            }
             return voices.find(v => {
                 const lang = (v.lang || '').toLowerCase();
                 const name = (v.name || '').toLowerCase();
                 return lang.startsWith('ru') || name.includes('russian') || name.includes('русск') || name.includes('irina') || name.includes('pavel') || name.includes('milena');
             }) || null;
         }
-<!-- ... existing code ... -->
-        els.readStoryBtn.addEventListener('click', async () => {
-            if (!('speechSynthesis' in window)) { showToast('Твой браузер не поддерживает озвучку. Открой в Chrome или Safari.'); return; }
-            if (!getBestRussianVoice()) {
-                showToast('На этом устройстве не найден русский голос в системе. Включи его в настройках ОС или браузера.');
+
+        function stopSpeech() {
+            state.speechCancelled = true;
+            if ('speechSynthesis' in window) speechSynthesis.cancel();
+            els.stopSpeechBtn.classList.add('hidden');
+            els.readStoryBtn.classList.remove('hidden');
+        }
+
+        els.stopSpeechBtn.addEventListener('click', stopSpeech);
+        els.readStoryBtn.addEventListener('click', () => {
+            if (!('speechSynthesis' in window)) {
+                showToast('Твой браузер не поддерживает озвучку. Открой в Chrome или Safari.');
+                return;
+            }
+            const ruVoice = getBestRussianVoice();
+            if (!ruVoice) {
+                showToast('На этом устройстве не найден русский голос. Включи его в настройках ОС или браузера.');
                 return;
             }
             const data = state.roomData;
@@ -396,8 +1043,28 @@
             const viewIdx = state.viewingStoryIdx !== null ? state.viewingStoryIdx : activeIdx;
             const current = stories[viewIdx] || [];
             const revealedCount = state.viewingStoryIdx !== null ? current.length : (data.revealedCount || 0);
-            if (revealedCount === 0) {
-                showToast('Сначала раскрой хотя бы одну строчку');
-                return;
-            }
-<!-- ... existing code ... -->
+            if (revealedCount === 0) { showToast('Сначала раскрой хотя бы одну строчку'); return; }
+
+            stopSpeech();
+            state.speechCancelled = false;
+            const textToRead = current.slice(0, revealedCount).map(l => `${l.q} ${l.text}`).join('. ');
+            const utter = new SpeechSynthesisUtterance(textToRead);
+            utter.voice = ruVoice;
+            utter.lang = ruVoice.lang || 'ru-RU';
+            utter.rate = 1.05;
+            utter.onend = () => stopSpeech();
+            utter.onerror = () => stopSpeech();
+            els.readStoryBtn.classList.add('hidden');
+            els.stopSpeechBtn.classList.remove('hidden');
+            speechSynthesis.speak(utter);
+        });
+
+        /* ============================
+           10. СТАРТ
+        ============================ */
+        els.createRoomBtn.addEventListener('click', createRoom);
+        els.joinRoomBtn.addEventListener('click', joinRoom);
+        renderProfilePickers();
+    </script>
+</body>
+</html>
