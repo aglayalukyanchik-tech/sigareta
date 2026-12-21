@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сигарета — игра с листками по кругу</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (кириллица) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bad+Script&family=Caveat:wght@500;600;700&family=Comfortaa:wght@500;700&family=Inter:wght@400;500;600;700&family=Marck+Script&family=Neucha&family=Pangolin&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
+
+    <style>
+        /* Базовые переменные бумаги и стола */
+        :root {
+            --paper-base: #f0e6d2;
+            --paper-line: rgba(110, 128, 145, 0.36);
+            --paper-margin: rgba(188, 72, 62, 0.65);
+            --ink-color: #1d4ed8;
+            --ink-font: 'Caveat', 'Marck Script', cursive;
+            --line-height: 32px;
+            --margin-pos: 58px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(120, 86, 56, 0.25), transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(45, 32, 22, 0.45), transparent 55%),
+                linear-gradient(135deg, #2d241c 0%, #1c1612 100%);
+            min-height: 100vh;
+            color: #2b2119;
+        }
+
+        /* Состаренный тетрадный листок в линейку */
+        .paper-sheet {
+            position: relative;
+            background-color: var(--paper-base);
+            background-image:
+                /* Красная линия полей */
+                linear-gradient(
+                    to right,
+                    transparent calc(var(--margin-pos) - 1px),
+                    var(--paper-margin) calc(var(--margin-pos) - 1px),
+                    var(--paper-margin) var(--margin-pos),
+                    transparent var(--margin-pos)
+                ),
+                /* Горизонтальные линейки */
+                repeating-linear-gradient(
+                    to bottom,
+                    transparent 0px,
+                    transparent calc(var(--line-height) - 1px),
+                    var(--paper-line) calc(var(--line-height) - 1px),
+                    var(--paper-line) var(--line-height)
+                ),
+                /* Лёгкие пятна состаренной бумаги */
+                radial-gradient(circle at 12% 18%, rgba(168, 134, 92, 0.14), transparent 38%),
+                radial-gradient(circle at 88% 76%, rgba(145, 112, 74, 0.16), transparent 42%),
+                linear-gradient(180deg, rgba(255, 250, 238, 0.45), rgba(214, 194, 160, 0.3));
+            box-shadow:
+                0 18px 40px rgba(0, 0, 0, 0.45),
+                0 2px 6px rgba(0, 0, 0, 0.25),
+                inset 0 0 60px rgba(138, 108, 72, 0.18);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        /* Мобильный отступ полей */
+        @media (max-width: 640px) {
+            :root {
+                --margin-pos: 44px;
+            }
+        }
+
+        /* Анимация загибания листка гармошкой */
+        .sheet-fold-out {
+            animation: foldOut 0.38s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            transform-origin: top center;
+        }
+        .sheet-fold-in {
+            animation: foldIn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+            transform-origin: top center;
+        }
+        @keyframes foldOut {
+            0% { transform: perspective(900px) rotateX(0deg) translateY(0); opacity: 1; }
+            100% { transform: perspective(900px) rotateX(-75deg) translateY(-18px) scale(0.96); opacity: 0; }
+        }
+        @keyframes foldIn {
+            0% { transform: perspective(900px) rotateX(65deg) translateY(20px) scale(0.96); opacity: 0; }
+            100% { transform: perspective(900px) rotateX(0deg) translateY(0) scale(1); opacity: 1; }
+        }
+
+        /* Поля ввода прямо по строчкам */
+        .lined-textarea {
+            font-family: var(--ink-font);
+            color: var(--ink-color);
+            font-size: 1.75rem;
+            line-height: 32px;
+            background: transparent;
+            border: none;
+            outline: none;
+            resize: none;
+            width: 100%;
+            min-height: 128px;
+            padding: 0;
+        }
+        .lined-textarea::placeholder {
+            color: rgba(95, 87, 75, 0.45);
+        }
+
+        /* Выбор аватара */
+        .avatar-option {
+            border: 2px solid transparent;
+            background: rgba(255, 252, 245, 0.65);
+            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .avatar-option:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 252, 245, 0.95);
+        }
+        .avatar-option.selected {
+            background: #fffdf8;
+            box-shadow: 0 4px 12px rgba(43, 33, 25, 0.18);
+            transform: scale(1.04);
+        }
+
+        /* Кнопки */
+        .btn-stamp {
+            background: #8f3028;
+            color: #fdf6e9;
+            box-shadow: 0 4px 0 #5e1d18, 0 8px 18px rgba(0, 0, 0, 0.25);
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+        }
+        .btn-stamp:hover { background: #a3382f; }
+        .btn-stamp:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #5e1d18, 0 3px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Подсветка читаемой строки при озвучке */
+        .reading-active {
+            background: rgba(255, 232, 148, 0.55);
+            border-radius: 8px;
+            transition: background 0.2s ease;
+        }
+
+        /* Тонкий скролл */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(110, 97, 80, 0.35); border-radius: 99px; }
+    </style>
+</head>
+<body class="p-3 sm:p-6 flex items-center justify-center">
+
+    <!-- Уведомление-тост (вместо alert) -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-[#2b2119] text-[#f7efe0] text-sm shadow-2xl border border-[#6e5a44] opacity-0 pointer-events-none transition-all duration-200 max-w-[90vw] text-center"></div>
+
+    <!-- Главный контейнер -->
+    <main class="w-full max-w-2xl mx-auto">
+
+        <!-- Заголовок игры -->
+        <header class="text-center mb-4 sm:mb-6">
+            <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-[#f3e7d0] drop-shadow-md" style="font-family: 'Playfair Display', Georgia, serif;">
+                Сигарета
+            </h1>
+            <p class="text-xs sm:text-sm text-[#cbb89d] mt-1 tracking-wide uppercase">
+                Пиши • Загибай • Передавай по кругу
+            </p>
+        </header>
+
+        <!-- ЭКРАН 1: ПРОФИЛЬ И ВХОД -->
+        <section id="viewProfile" class="paper-sheet p-5 sm:p-8 pl-[58px] sm:pl-[76px]">
+            <div class="mb-5">
+                <h2 class="text-xl sm:text-2xl font-bold text-[#2b2119]" style="font-family: 'Playfair Display', serif;">
+                    Твой листок
+                </h2>
+                <p class="text-xs sm:text-sm text-[#6e6150] mt-0.5">
+                    Выбери ник, персонажа и цвет чернил
+                </p>
+            </div>
+
+            <!-- Превью аватара и имя -->
+            <div class="flex flex-col sm:flex-row items-center gap-4 mb-6">
+                <div id="profileAvatarPreview" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white shadow-md overflow-hidden shrink-0 border-4 transition-colors"></div>
+                <div class="w-full">
+                    <label for="playerNameInput" class="block text-xs font-semibold uppercase tracking-wider text-[#6e6150] mb-1">
+                        Имя игрока
+                    </label>
+                    <input
+                        id="playerNameInput"
+                        type="text"
+                        maxlength="18"
+                        placeholder="Например, Аня"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-white/80 border border-[#cbb89d] text-[#2b2119] font-medium focus:outline-none focus:ring-2 focus:ring-[#8f3028]/50"
+                    />
+                </div>
+            </div>
+
+            <!-- Выбор аватара (без подписей, только кружки) -->
+            <div class="mb-6">
+                <div class="text-xs font-semibold uppercase tracking-wider text-[#6e6150] mb-2">
+                    Аватар
+                </div>
+                <div id="avatarGrid" class="grid grid-cols-4 sm:grid-cols-7 gap-2"></div>
+            </div>
+
+            <!-- Выбор цвета чернил -->
+            <div class="mb-7">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-[#6e6150]">Цвет чернил</span>
+                    <span id="selectedColorName" class="text-xs font-semibold">Синий</span>
+                </div>
+                <div id="colorGrid" class="flex flex-wrap gap-2.5"></div>
+            </div>
+
+            <!-- Кнопка перехода в лобби -->
+            <button id="goToLobbyBtn" class="btn-stamp w-full py-3.5 rounded-2xl font-semibold text-base tracking-wide">
+                Войти в лобби →
+            </button>
+        </section>
+
+        <!-- ЭКРАН 2: ЛОББИ -->
+        <section id="viewLobby" class="hidden paper-sheet p-5 sm:p-8 pl-[58px] sm:pl-[76px]">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-[#2b2119]" style="font-family: 'Playfair Display', serif;">
+                        Комната игры
+                    </h2>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span class="text-xs text-[#6e6150]">Код комнаты:</span>
+                        <button id="copyRoomCodeBtn" class="px-2.5 py-0.5 rounded-lg bg-[#2b2119]/10 hover:bg-[#2b2119]/20 text-xs font-mono font-bold text-[#2b2119] transition" title="Скопировать код">
+                            <span id="roomCodeText">ABCD</span>
+                        </button>
+                    </div>
+                </div>
+                <button id="backToProfileBtn" class="px-3 py-1.5 rounded-xl bg-white/70 hover:bg-white text-xs font-medium text-[#5a4e40] border border-[#d6c4a8]">
+                    ← Профиль
+                </button>
+            </div>
+
+            <!-- Список игроков -->
+            <div class="mb-5">
+                <div class="flex items-center justify-between mb-2.5">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-[#6e6150]">
+                        Игроки (<span id="playerCountText">1</span>/8)
+                    </span>
+                    <button id="addBotBtn" class="px-3 py-1.5 rounded-xl bg-[#2b2119] hover:bg-[#3f3126] text-[#f7efe0] text-xs font-medium transition">
+                        + Добавить бота
+                    </button>
+                </div>
+                <div id="lobbyPlayersList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            </div>
+
+            <!-- Настройки ИИ-озвучки -->
+            <div class="mb-6 p-3.5 rounded-2xl bg-white/60 border border-[#d6c4a8]">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-sm font-semibold text-[#2b2119]">ИИ-озвучка финала</div>
+                        <div class="text-[11px] text-[#6e6150]">Зачитывает только готовый текст без вопросов</div>
+                    </div>
+                    <button id="ttsToggleBtn" type="button" class="relative w-12 h-7 rounded-full bg-[#8f3028] transition-colors shrink-0">
+                        <span id="ttsToggleKnob" class="absolute top-1 left-6 w-5 h-5 rounded-full bg-white shadow transition-all"></span>
+                    </button>
+                </div>
+                <div id="ttsControlsLobby" class="mt-3 pt-3 border-t border-[#d6c4a8]/70 space-y-2.5">
+                    <div class="flex items-center gap-2">
+                        <select id="voiceSelect" class="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-[#cbb89d] text-xs text-[#2b2119] focus:outline-none">
+                            <option value="">Системный русский голос</option>
+                        </select>
+                        <button id="testVoiceBtn" type="button" class="px-3 py-1.5 rounded-lg bg-[#e8dcc8] hover:bg-[#ded0b8] text-xs font-medium text-[#2b2119] shrink-0">
+                            Тест
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <label for="rateSliderLobby" class="text-xs text-[#6e6150] shrink-0">Скорость:</label>
+                        <input id="rateSliderLobby" type="range" min="0.8" max="1.6" step="0.05" value="1.2" class="flex-1 accent-[#8f3028]" />
+                        <span id="rateValueLobby" class="text-xs font-medium text-[#2b2119] w-9 text-right">1.2x</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Кнопка старта -->
+            <button id="startGameBtn" class="btn-stamp w-full py-3.5 rounded-2xl font-semibold text-base tracking-wide">
+                Начать игру
+            </button>
+        </section>
+
+        <!-- ЭКРАН 3: ИГРОВОЙ ПРОЦЕСС -->
+        <section id="viewGame" class="hidden">
+            <!-- Верхняя панель раунда и статуса игроков -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+                <div class="flex items-center gap-2">
+                    <span class="px-3 py-1 rounded-full bg-[#f0e6d2]/90 text-[#2b2119] text-xs font-bold shadow">
+                        Шаг <span id="roundNumberText">1</span> из 7
+                    </span>
+                    <span id="sheetOwnerHint" class="text-xs text-[#d6c4a8]">Листок №1</span>
+                </div>
+                <div id="miniStatusBar" class="flex items-center gap-1.5 flex-wrap"></div>
+            </div>
+
+            <!-- Листок для ответа -->
+            <div id="activeSheet" class="paper-sheet p-5 sm:p-8 pl-[58px] sm:pl-[76px]">
+                <div class="mb-4">
+                    <div id="currentQuestionLabel" class="text-2xl sm:text-3xl font-bold text-[#8f3028]" style="font-family: 'Playfair Display', serif;">
+                        Кто?
+                    </div>
+                    <p id="currentQuestionHint" class="text-xs text-[#6e6150] mt-1">
+                        Напиши ответ, затем листок загнётся и уйдёт дальше по кругу
+                    </p>
+                </div>
+
+                <!-- Поле ввода -->
+                <textarea
+                    id="answerTextarea"
+                    class="lined-textarea"
+                    rows="4"
+                    placeholder="Пиши здесь..."
+                    maxlength="200"
+                ></textarea>
+
+                <div class="flex items-center justify-between gap-3 mt-4 pt-3 border-t border-[#8a7760]/25">
+                    <span id="charCountText" class="text-xs text-[#7a6d5d]">0 / 200</span>
+                    <button id="submitAnswerBtn" class="btn-stamp px-6 py-2.5 rounded-2xl font-semibold text-sm sm:text-base">
+                        Загнуть и передать →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ЭКРАН 4: ФИНАЛЬНЫЙ РАЗВОРОТ ИСТОРИЙ -->
+        <section id="viewResults" class="hidden">
+            <!-- Навигация по листкам и панель озвучки -->
+            <div class="bg-[#f0e6d2]/95 rounded-2xl p-3 sm:p-4 mb-3 shadow-xl border border-[#cbb89d]">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <button id="prevStoryBtn" class="w-9 h-9 rounded-xl bg-white/80 hover:bg-white border border-[#cbb89d] font-bold text-[#2b2119]">←</button>
+                        <span class="text-sm font-bold text-[#2b2119]">
+                            История <span id="storyIndexText">1</span> / <span id="storyTotalText">4</span>
+                        </span>
+                        <button id="nextStoryBtn" class="w-9 h-9 rounded-xl bg-white/80 hover:bg-white border border-[#cbb89d] font-bold text-[#2b2119]">→</button>
+                    </div>
+                    <button id="playAgainBtn" class="px-3.5 py-2 rounded-xl bg-[#2b2119] hover:bg-[#3f3126] text-[#f7efe0] text-xs font-semibold transition">
+                        Новая игра
+                    </button>
+                </div>
+
+                <!-- Панель ИИ-озвучки -->
+                <div id="resultsTtsBar" class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#cbb89d]/70">
+                    <div class="flex items-center gap-2">
+                        <button id="readStoryBtn" class="px-3.5 py-1.5 rounded-xl bg-[#8f3028] hover:bg-[#a3382f] text-white text-xs font-semibold transition">
+                            ▶ Озвучить
+                        </button>
+                        <button id="pauseStoryBtn" class="hidden px-3 py-1.5 rounded-xl bg-white border border-[#cbb89d] text-[#2b2119] text-xs font-semibold">
+                            Пауза
+                        </button>
+                        <button id="stopStoryBtn" class="hidden px-3 py-1.5 rounded-xl bg-white border border-[#cbb89d] text-[#8f3028] text-xs font-semibold">
+                            Стоп
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs text-[#5a4e40]">
+                        <div class="flex items-center gap-1.5">
+                            <span>Скорость</span>
+                            <input id="rateSliderResults" type="range" min="0.8" max="1.6" step="0.05" value="1.2" class="w-16 accent-[#8f3028]" />
+                            <span id="rateValueResults" class="w-8 font-medium">1.2x</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Развёрнутый листок с готовой историей -->
+            <div class="paper-sheet p-4 sm:p-7">
+                <div id="storyLinesContainer" class="space-y-3"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /* ============================
+           1. ДАННЫЕ Игры: вопросы, боты, цвета, SVG-аватары
+        ============================ */
+        const QUESTIONS = [
+            { q: 'Кто?', hint: 'Опиши главного героя (прилагательное + существительное)' },
+            { q: 'С кем?', hint: 'Кто оказался рядом?' },
+            { q: 'Где?', hint: 'Место действия' },
+            { q: 'Что делали?', hint: 'Каким занятием были увлечены?' },
+            { q: 'Первая реплика', hint: 'Что кто-то из них сказал?' },
+            { q: 'Вторая реплика', hint: 'Что последовало в ответ?' },
+            { q: 'Конец', hint: 'Чем всё закончилось?' }
+        ];
+
+        const INK_COLORS = [
+            { name: 'Синий', hex: '#1d4ed8' },
+            { name: 'Чернильный', hex: '#1e293b' },
+            { name: 'Бордовый', hex: '#991b1b' },
+            { name: 'Изумрудный', hex: '#065f46' },
+            { name: 'Фиолетовый', hex: '#6d28d9' },
+            { name: 'Оранжевый', hex: '#c2410c' },
+            { name: 'Малиновый', hex: '#be185d' },
+            { name: 'Кофейный', hex: '#5c4033' }
+        ];
+
+        // 7 уникальных SVG-аватаров с сигаретами и своим шрифтом
+        const AVATARS = [
+            {
+                id: 'hare',
+                label: 'Заяц',
+                font: "'Caveat', cursive",
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="100" height="100" fill="#e8e2d5"/>
+                    <ellipse cx="36" cy="24" rx="8" ry="20" fill="#f7f4ee" stroke="#2b2119" stroke-width="3" transform="rotate(-10 36 24)"/>
+                    <ellipse cx="64" cy="24" rx="8" ry="20" fill="#f7f4ee" stroke="#2b2119" stroke-width="3" transform="rotate(10 64 24)"/>
+                    <ellipse cx="36" cy="25" rx="3.5" ry="12" fill="#e6a8a8" transform="rotate(-10 36 25)"/>
+                    <ellipse cx="64" cy="25" rx="3.5" ry="12" fill="#e6a8a8" transform="rotate(10 64 25)"/>
+                    <circle cx="50" cy="60" r="24" fill="#f7f4ee" stroke="#2b2119" stroke-width="3"/>
+                    <circle cx="42" cy="55" r="3" fill="#2b2119"/>
+                    <circle cx="58" cy="55" r="3" fill="#2b2119"/>
+                    <path d="M46 63 L54 63 L50 67 Z" fill="#d97a7a"/>
+                    <line x1="50" y1="67" x2="50" y2="72" stroke="#2b2119" stroke-width="2.5"/>
+                    <rect x="52" y="70" width="24" height="5" rx="1" fill="#fff" stroke="#2b2119" stroke-width="1.5" transform="rotate(10 52 70)"/>
+                    <rect x="52" y="70" width="7" height="5" fill="#d98a3c" stroke="#2b2119" stroke-width="1.2" transform="rotate(10 52 70)"/>
+                    <circle cx="76" cy="76.5" r="2.8" fill="#ef4444"/>
+                    <path d="M80 71 Q86 62 78 55 Q88 46 82 38" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>`
+            },
+            {
+                id: 'wolf',
+                label: 'Волк',
+                font: "'Neucha', sans-serif",
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="100" height="100" fill="#d5dbe0"/>
+                    <polygon points="24,42 30,14 48,34" fill="#6b7280" stroke="#1f2937" stroke-width="3"/>
+                    <polygon points="76,42 70,14 52,34" fill="#6b7280" stroke="#1f2937" stroke-width="3"/>
+                    <circle cx="50" cy="58" r="26" fill="#6b7280" stroke="#1f2937" stroke-width="3"/>
+                    <path d="M30 62 Q50 54 70 62 Q66 84 50 84 Q34 84 30 62 Z" fill="#d1d5db"/>
+                    <circle cx="40" cy="52" r="3" fill="#facc15"/>
+                    <circle cx="60" cy="52" r="3" fill="#facc15"/>
+                    <path d="M34 46 L46 49 M66 46 L54 49" stroke="#1f2937" stroke-width="2.8" stroke-linecap="round"/>
+                    <ellipse cx="50" cy="64" rx="6" ry="4" fill="#1f2937"/>
+                    <rect x="52" y="71" width="25" height="5" rx="1" fill="#fff" stroke="#1f2937" stroke-width="1.5" transform="rotate(-6 52 71)"/>
+                    <rect x="52" y="71" width="7" height="5" fill="#d98a3c" stroke="#1f2937" stroke-width="1.2" transform="rotate(-6 52 71)"/>
+                    <circle cx="77" cy="71" r="2.8" fill="#ef4444"/>
+                    <path d="M81 66 Q88 58 80 50 Q90 42 84 34" fill="none" stroke="#6b7280" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>`
+            },
+            {
+                id: 'fox',
+                label: 'Лиса',
+                font: "'Marck Script', cursive",
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="100" height="100" fill="#f5e3d0"/>
+                    <polygon points="22,45 26,14 48,34" fill="#d96b27" stroke="#2b2119" stroke-width="3"/>
+                    <polygon points="78,45 74,14 52,34" fill="#d96b27" stroke="#2b2119" stroke-width="3"/>
+                    <polygon points="20,56 50,30 80,56 50,86" fill="#d96b27" stroke="#2b2119" stroke-width="3" stroke-linejoin="round"/>
+                    <polygon points="20,56 50,86 44,64" fill="#fff7ed"/>
+                    <polygon points="80,56 50,86 56,64" fill="#fff7ed"/>
+                    <path d="M36 53 Q41 49 46 53" fill="none" stroke="#2b2119" stroke-width="2.8" stroke-linecap="round"/>
+                    <path d="M54 53 Q59 49 64 53" fill="none" stroke="#2b2119" stroke-width="2.8" stroke-linecap="round"/>
+                    <circle cx="50" cy="72" r="4.5" fill="#2b2119"/>
+                    <rect x="53" y="71" width="24" height="5" rx="1" fill="#fff" stroke="#2b2119" stroke-width="1.5" transform="rotate(8 53 71)"/>
+                    <rect x="53" y="71" width="7" height="5" fill="#d98a3c" stroke="#2b2119" stroke-width="1.2" transform="rotate(8 53 71)"/>
+                    <circle cx="77" cy="77" r="2.8" fill="#ef4444"/>
+                    <path d="M81 71 Q88 63 81 55 Q89 47 83 40" fill="none" stroke="#9ca3af" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>`
+            },
+            {
+                id: 'lion',
+                label: 'Лев',
+                font: "'Playfair Display', Georgia, serif",
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="100" height="100" fill="#f3e6c8"/>
+                    <circle cx="50" cy="54" r="34" fill="#92400e" stroke="#2b2119" stroke-width="3"/>
+                    <circle cx="30" cy="30" r="8" fill="#d99a3c" stroke="#2b2119" stroke-width="2.5"/>
+                    <circle cx="70" cy="30" r="8" fill="#d99a3c" stroke="#2b2119" stroke-width="2.5"/>
+                    <circle cx="50" cy="55" r="22" fill="#e5b35a" stroke="#2b2119" stroke-width="3"/>
+                    <circle cx="42" cy="50" r="2.8" fill="#2b2119"/>
+                    <circle cx="58" cy="50" r="2.8" fill="#2b2119"/>
+                    <path d="M44 59 L56 59 L50 64 Z" fill="#5c2d16"/>
+                    <path d="M43 68 Q50 72 57 68" fill="none" stroke="#2b2119" stroke-width="2.2" stroke-linecap="round"/>
+                    <rect x="53" y="67" width="24" height="5" rx="1" fill="#fff" stroke="#2b2119" stroke-width="1.5" transform="rotate(6 53 67)"/>
+                    <rect x="53" y="67" width="7" height="5" fill="#d98a3c" stroke="#2b2119" stroke-width="1.2" transform="rotate(6 53 67)"/>
+                    <circle cx="77" cy="72" r="2.8" fill="#ef4444"/>
+                    <path d="M81 66 Q88 57 80 48 Q89 39 83 31" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>`
+            },
+            {
+                id: 'cat',
+                label: 'Кот',
+                font: "'Pangolin', cursive",
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="100" height="100" fill="#e2dfd9"/>
+                    <polygon points="24,46 28,18 46,36" fill="#374151" stroke="#111827" stroke-width="3"/>
+                    <polygon points="76,46 72,18 54,36" fill="#374151" stroke="#111827" stroke-width="3"/>
+                    <circle cx="50" cy="58" r="25" fill="#374151" stroke="#111827" stroke-width="3"/>
+                    <ellipse cx="40" cy="52" rx="4" ry="5" fill="#84cc16"/>
+                    <ellipse cx="60" cy="52" rx="4" ry="5" fill="#84cc16"/>
+                    <line x1="40" y1="49" x2="40" y2="55" stroke="#111827" stroke-width="2"/>
+                    <line x1="60" y1="49" x2="60" y2="55" stroke="#111827" stroke-width="2"/>
+                    <path d="M47 61 L53 61 L50 65 Z" fill="#f472b6"/>
+                    <line x1="20" y1="60" x2="36" y2="62" stroke="#111827" stroke-width="1.8"/>
+                    <line x1="20" y1="66" x2="36" y2="66" stroke="#111827" stroke-width="1.8"/>
+                    <rect x="52" y="68" width="24" height="5" rx="1" fill="#fff" stroke="#111827" stroke-width="1.5" transform="rotate(-10 52 68)"/>
+                    <rect x="52" y="68" width="7" height="5" fill="#d98a3c" stroke="#111827" stroke-width="1.2" transform="rotate(-10 52 68)"/>
+                    <circle cx="76" cy="66" r="2.8" fill="#ef4444"/>
+                    <path d="M80 61 Q87 53 79 44 Q88 36 82 29" fill="none" stroke="#9ca3af" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>`
+            },
+            {
+                id: 'clown',
+                label: 'Клоун',
+                font: "'Comfortaa', sans-serif",
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="100" height="100" fill="#ebe3f5"/>
+                    <circle cx="24" cy="48" r="14" fill="#dc2626" stroke="#2b2119" stroke-width="2.5"/>
+                    <circle cx="76" cy="48" r="14" fill="#dc2626" stroke="#2b2119" stroke-width="2.5"/>
+                    <circle cx="50" cy="54" r="25" fill="#fffaf0" stroke="#2b2119" stroke-width="3"/>
+                    <circle cx="40" cy="46" r="3" fill="#2b2119"/>
+                    <circle cx="60" cy="46" r="3" fill="#2b2119"/>
+                    <circle cx="50" cy="57" r="7" fill="#dc2626" stroke="#2b2119" stroke-width="2"/>
+                    <path d="M36 69 Q50 77 64 69" fill="none" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round"/>
+                    <rect x="54" y="69" width="23" height="5" rx="1" fill="#fff" stroke="#2b2119" stroke-width="1.5" transform="rotate(8 54 69)"/>
+                    <rect x="54" y="69" width="7" height="5" fill="#d98a3c" stroke="#2b2119" stroke-width="1.2" transform="rotate(8 54 69)"/>
+                    <circle cx="77" cy="75" r="2.8" fill="#f97316"/>
+                    <path d="M81 69 Q87 60 79 52 Q88 44 82 36" fill="none" stroke="#9ca3af" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>`
+            },
+            {
+                id: 'grandpa',
+                label: 'Дед',
+                font: "'Bad Script', cursive",
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="100" height="100" fill="#e5dfd3"/>
+                    <path d="M26 42 Q50 20 74 42 Z" fill="#4b5563" stroke="#2b2119" stroke-width="2.5"/>
+                    <circle cx="50" cy="54" r="24" fill="#f1cfb6" stroke="#2b2119" stroke-width="3"/>
+                    <path d="M32 60 Q50 86 68 60 Q62 88 50 88 Q38 88 32 60 Z" fill="#e5e7eb" stroke="#2b2119" stroke-width="2"/>
+                    <circle cx="41" cy="50" r="5" fill="none" stroke="#2b2119" stroke-width="2.2"/>
+                    <circle cx="59" cy="50" r="5" fill="none" stroke="#2b2119" stroke-width="2.2"/>
+                    <line x1="46" y1="50" x2="54" y2="50" stroke="#2b2119" stroke-width="2"/>
+                    <path d="M35 42 L46 43 M54 43 L65 42" stroke="#e5e7eb" stroke-width="4" stroke-linecap="round"/>
+                    <rect x="52" y="66" width="25" height="5" rx="1" fill="#fff" stroke="#2b2119" stroke-width="1.5" transform="rotate(10 52 66)"/>
+                    <rect x="52" y="66" width="7" height="5" fill="#d98a3c" stroke="#2b2119" stroke-width="1.2" transform="rotate(10 52 66)"/>
+                    <circle cx="77" cy="73" r="2.8" fill="#ef4444"/>
+                    <path d="M81 67 Q88 59 80 51 Q89 43 83 35" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>`
+            }
+        ];
+
+        const BOT_NAMES = ['Борис', 'Василий', 'Глаша', 'Иннокентий', 'Мурка', 'Дядя Коля', 'Степан'];
+
+        const BOT_ANSWERS = {
+            0: ['Сонный бухгалтер', 'Загадочный енот', 'Бывший мэр города', 'Влюблённый сантехник', 'Очень важный голубь', 'Серьёзная бабушка в кедах', 'Кот с ипотекой'],
+            1: ['с незнакомцем в плаще', 'с налоговым инспектором', 'с бывшей учительницей', 'с подозрительным гусем', 'со своим двойником', 'с таксистом из будущего', 'с соседом по балкону'],
+            2: ['в лифте без света', 'в очереди за шаурмой', 'на крыше хрущёвки', 'в кабинете стоматолога', 'посреди круглосуточной аптеки', 'в плацкарте у туалета', 'на тайном собрании ТСЖ'],
+            3: ['делили последний чебурек', 'учились танцевать танго', 'прятались от дождя под пакетом', 'искали потерянный пульт', 'спорили о смысле жизни', 'жарили сосиски на свечке', 'пытались разгадать кроссворд'],
+            4: ['«Только никому не говори!»', '«А у вас сдача с пяти тысяч найдётся?»', '«Я вообще-то за хлебом вышел...»', '«Не двигайся, оно смотрит на нас.»', '«Подержи моё пальто, сейчас будет фокус.»', '«У тебя ус отклеился.»', '«Кажется, мы повернули не туда.»'],
+            5: ['«Да ладно, все свои!»', '«Я так и знал, что это закончится полицией.»', '«С вас ещё триста рублей за моральный ущерб.»', '«Молчи, мне мама звонит.»', '«Это был лучший вторник в моей жизни.»', '«А можно то же самое, только без лука?»', '«Поздняк метаться, поехали!»'],
+            6: ['И с тех пор они здороваются только кивком.', 'Утром никто ничего не вспомнил, кроме кота.', 'В итоге им вручили грамоту и попросили больше не приходить.', 'Так родилась легенда их подъезда.', 'Потом приехало такси, и они уехали в закат.', 'А чек за это всё до сих пор висит на холодильнике.', 'Конец. Но продолжение уже намечается.']
+        };
+
+        /* ============================
+           2. СОСТОЯНИЕ ИГРЫ
+        ============================ */
+        const state = {
+            playerName: '',
+            avatar: 'hare',
+            color: INK_COLORS[0].hex,
+            roomCode: generateRoomCode(),
+            players: [],
+            round: 0,
+            stories: [],
+            currentStoryIndex: 0,
+            // ИИ-озвучка
+            ttsEnabled: true,
+            voiceURI: '',
+            speechRate: 1.2,
+            isSpeaking: false,
+            isPaused: false,
+            speechCancelled: false
+        };
+
+        /* ============================
+           3. ССЫЛКИ НА ЭЛЕМЕНТЫ
+        ============================ */
+        const els = {
+            toast: document.getElementById('toast'),
+            viewProfile: document.getElementById('viewProfile'),
+            viewLobby: document.getElementById('viewLobby'),
+            viewGame: document.getElementById('viewGame'),
+            viewResults: document.getElementById('viewResults'),
+
+            profileAvatarPreview: document.getElementById('profileAvatarPreview'),
+            playerNameInput: document.getElementById('playerNameInput'),
+            avatarGrid: document.getElementById('avatarGrid'),
+            colorGrid: document.getElementById('colorGrid'),
+            selectedColorName: document.getElementById('selectedColorName'),
+            goToLobbyBtn: document.getElementById('goToLobbyBtn'),
+
+            roomCodeText: document.getElementById('roomCodeText'),
+            copyRoomCodeBtn: document.getElementById('copyRoomCodeBtn'),
+            backToProfileBtn: document.getElementById('backToProfileBtn'),
+            playerCountText: document.getElementById('playerCountText'),
+            addBotBtn: document.getElementById('addBotBtn'),
+            lobbyPlayersList: document.getElementById('lobbyPlayersList'),
+            ttsToggleBtn: document.getElementById('ttsToggleBtn'),
+            ttsToggleKnob: document.getElementById('ttsToggleKnob'),
+            ttsControlsLobby: document.getElementById('ttsControlsLobby'),
+            voiceSelect: document.getElementById('voiceSelect'),
+            testVoiceBtn: document.getElementById('testVoiceBtn'),
+            rateSliderLobby: document.getElementById('rateSliderLobby'),
+            rateValueLobby: document.getElementById('rateValueLobby'),
+            startGameBtn: document.getElementById('startGameBtn'),
+
+            roundNumberText: document.getElementById('roundNumberText'),
+            sheetOwnerHint: document.getElementById('sheetOwnerHint'),
+            miniStatusBar: document.getElementById('miniStatusBar'),
+            activeSheet: document.getElementById('activeSheet'),
+            currentQuestionLabel: document.getElementById('currentQuestionLabel'),
+            currentQuestionHint: document.getElementById('currentQuestionHint'),
+            answerTextarea: document.getElementById('answerTextarea'),
+            charCountText: document.getElementById('charCountText'),
+            submitAnswerBtn: document.getElementById('submitAnswerBtn'),
+
+            prevStoryBtn: document.getElementById('prevStoryBtn'),
+            nextStoryBtn: document.getElementById('nextStoryBtn'),
+            storyIndexText: document.getElementById('storyIndexText'),
+            storyTotalText: document.getElementById('storyTotalText'),
+            playAgainBtn: document.getElementById('playAgainBtn'),
+            resultsTtsBar: document.getElementById('resultsTtsBar'),
+            readStoryBtn: document.getElementById('readStoryBtn'),
+            pauseStoryBtn: document.getElementById('pauseStoryBtn'),
+            stopStoryBtn: document.getElementById('stopStoryBtn'),
+            rateSliderResults: document.getElementById('rateSliderResults'),
+            rateValueResults: document.getElementById('rateValueResults'),
+            storyLinesContainer: document.getElementById('storyLinesContainer')
+        };
+
+        /* ============================
+           4. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+        ============================ */
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+            return code;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            els.toast.textContent = msg;
+            els.toast.classList.remove('opacity-0', 'pointer-events-none');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                els.toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2400);
+        }
+
+        function switchView(viewName) {
+            els.viewProfile.classList.toggle('hidden', viewName !== 'profile');
+            els.viewLobby.classList.toggle('hidden', viewName !== 'lobby');
+            els.viewGame.classList.toggle('hidden', viewName !== 'game');
+            els.viewResults.classList.toggle('hidden', viewName !== 'results');
+        }
+
+        function getAvatarObj(avatarId) {
+            return AVATARS.find(a => a.id === avatarId) || AVATARS[0];
+        }
+        function getAvatarSvg(avatarId) {
+            return getAvatarObj(avatarId).svg;
+        }
+        function getAvatarFont(avatarId) {
+            return getAvatarObj(avatarId).font || "'Caveat', cursive";
+        }
+
+        function applyInkColor(hex) {
+            document.documentElement.style.setProperty('--ink-color', hex);
+            if (els.profileAvatarPreview) els.profileAvatarPreview.style.borderColor = hex;
+            if (els.selectedColorName) els.selectedColorName.style.color = hex;
+            if (els.answerTextarea) els.answerTextarea.style.color = hex;
+        }
+
+        function applyAvatarFont(avatarId) {
+            const font = getAvatarFont(avatarId);
+            document.documentElement.style.setProperty('--ink-font', font);
+            if (els.answerTextarea) els.answerTextarea.style.fontFamily = font;
+        }
+
+        /* ============================
+           5. ЭКРАН ПРОФИЛЯ
+        ============================ */
+        function renderProfilePickers() {
+            els.profileAvatarPreview.innerHTML = getAvatarSvg(state.avatar);
+            applyAvatarFont(state.avatar);
+
+            els.avatarGrid.innerHTML = '';
+            AVATARS.forEach(av => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.title = av.label;
+                btn.className = 'avatar-option rounded-xl p-1.5 flex items-center justify-center';
+                if (av.id === state.avatar) {
+                    btn.classList.add('selected');
+                    btn.style.borderColor = state.color;
+                }
+                btn.innerHTML = `<div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden">${av.svg}</div>`;
+                btn.addEventListener('click', () => {
+                    state.avatar = av.id;
+                    renderProfilePickers();
+                });
+                els.avatarGrid.appendChild(btn);
+            });
+
+            els.colorGrid.innerHTML = '';
+            INK_COLORS.forEach(c => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.title = c.name;
+                btn.className = 'w-8 h-8 sm:w-9 sm:h-9 rounded-full transition-transform border-2';
+                btn.style.backgroundColor = c.hex;
+                btn.style.borderColor = c.hex === state.color ? '#2b2119' : 'rgba(255,255,255,0.85)';
+                if (c.hex === state.color) {
+                    btn.classList.add('scale-110', 'shadow-md');
+                    els.selectedColorName.textContent = c.name;
+                }
+                btn.addEventListener('click', () => {
+                    state.color = c.hex;
+                    applyInkColor(c.hex);
+                    renderProfilePickers();
+                });
+                els.colorGrid.appendChild(btn);
+            });
+        }
+
+        els.goToLobbyBtn.addEventListener('click', () => {
+            const name = els.playerNameInput.value.trim();
+            if (!name) {
+                showToast('Введи своё имя, чтобы зайти в лобби');
+                els.playerNameInput.focus();
+                return;
+            }
+            state.playerName = name;
+            // Обновляем или создаём игрока + стартовых ботов
+            if (state.players.length === 0) {
+                state.players = [
+                    { id: 'me', name: state.playerName, avatar: state.avatar, color: state.color, isBot: false }
+                ];
+                addBot();
+                addBot();
+                addBot();
+            } else {
+                const me = state.players.find(p => p.id === 'me');
+                if (me) {
+                    me.name = state.playerName;
+                    me.avatar = state.avatar;
+                    me.color = state.color;
+                }
+            }
+            els.roomCodeText.textContent = state.roomCode;
+            renderLobby();
+            switchView('lobby');
+        });
+
+        /* ============================
+           6. ЛОББИ И БОТЫ
+        ============================ */
+        function addBot() {
+            if (state.players.length >= 8) {
+                showToast('Максимум 8 игроков за столом');
+                return;
+            }
+            const usedNames = state.players.map(p => p.name);
+            const usedAvatars = state.players.map(p => p.avatar);
+            const usedColors = state.players.map(p => p.color);
+
+            const name = BOT_NAMES.find(n => !usedNames.includes(n)) || `Бот ${state.players.length}`;
+            const avatar = (AVATARS.find(a => !usedAvatars.includes(a.id)) || AVATARS[state.players.length % AVATARS.length]).id;
+            const color = (INK_COLORS.find(c => !usedColors.includes(c.hex)) || INK_COLORS[state.players.length % INK_COLORS.length]).hex;
+
+            state.players.push({
+                id: 'bot_' + Math.random().toString(36).slice(2, 7),
+                name,
+                avatar,
+                color,
+                isBot: true
+            });
+            renderLobby();
+        }
+
+        function removeBot(botId) {
+            state.players = state.players.filter(p => p.id !== botId);
+            renderLobby();
+        }
+
+        function renderLobby() {
+            els.playerCountText.textContent = state.players.length;
+            els.lobbyPlayersList.innerHTML = '';
+
+            state.players.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-white/75 border border-[#d6c4a8]';
+                card.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-10 h-10 rounded-full overflow-hidden shrink-0 bg-white shadow-sm" style="border: 2.5px solid ${p.color};">
+                            ${getAvatarSvg(p.avatar)}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xl leading-none truncate font-bold" style="color: ${p.color}; font-family: ${getAvatarFont(p.avatar)};">${escapeHtml(p.name)}</div>
+                            <div class="text-[11px] text-[#7a6d5d] flex items-center gap-1 mt-0.5">
+                                <span>${p.isBot ? 'Бот' : 'Ты (хост)'}</span>
+                            </div>
+                        </div>
+                    </div>
+                    ${p.isBot ? `<button type="button" data-remove="${p.id}" class="w-7 h-7 rounded-lg hover:bg-[#8f3028]/15 text-[#8f3028] font-bold text-sm" title="Убрать">×</button>` : ''}
+                `;
+                const removeBtn = card.querySelector('[data-remove]');
+                if (removeBtn) removeBtn.addEventListener('click', () => removeBot(p.id));
+                els.lobbyPlayersList.appendChild(card);
+            });
+        }
+
+        els.addBotBtn.addEventListener('click', addBot);
+        els.backToProfileBtn.addEventListener('click', () => switchView('profile'));
+        els.copyRoomCodeBtn.addEventListener('click', () => {
+            const ta = document.createElement('textarea');
+            ta.value = state.roomCode;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Код ${state.roomCode} скопирован`);
+            } catch (e) {
+                showToast('Не удалось скопировать');
+            }
+            document.body.removeChild(ta);
+        });
+
+        /* ============================
+           7. НАСТРОЙКИ ИИ-ОЗВУЧКИ
+        ============================ */
+        function loadVoices() {
+            if (!('speechSynthesis' in window)) return;
+            const voices = speechSynthesis.getVoices();
+            const ruVoices = voices.filter(v => v.lang.toLowerCase().startsWith('ru'));
+            const list = ruVoices.length ? ruVoices : voices;
+
+            els.voiceSelect.innerHTML = '<option value="">Системный русский голос</option>';
+            list.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.voiceURI;
+                opt.textContent = `${v.name} (${v.lang})`;
+                els.voiceSelect.appendChild(opt);
+            });
+            if (state.voiceURI) els.voiceSelect.value = state.voiceURI;
+        }
+
+        if ('speechSynthesis' in window) {
+            loadVoices();
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
+        function syncTtsToggleUI() {
+            els.ttsToggleBtn.style.backgroundColor = state.ttsEnabled ? '#8f3028' : '#b8aa96';
+            els.ttsToggleKnob.style.left = state.ttsEnabled ? '24px' : '4px';
+            els.ttsControlsLobby.classList.toggle('opacity-40', !state.ttsEnabled);
+            els.ttsControlsLobby.classList.toggle('pointer-events-none', !state.ttsEnabled);
+            els.resultsTtsBar.classList.toggle('hidden', !state.ttsEnabled);
+        }
+
+        els.ttsToggleBtn.addEventListener('click', () => {
+            state.ttsEnabled = !state.ttsEnabled;
+            syncTtsToggleUI();
+        });
+
+        els.voiceSelect.addEventListener('change', () => {
+            state.voiceURI = els.voiceSelect.value;
+        });
+
+        function updateSpeechRate(val) {
+            state.speechRate = parseFloat(val);
+            els.rateSliderLobby.value = state.speechRate;
+            els.rateSliderResults.value = state.speechRate;
+            els.rateValueLobby.textContent = state.speechRate.toFixed(2).replace(/\.00$/, '') + 'x';
+            els.rateValueResults.textContent = state.speechRate.toFixed(2).replace(/\.00$/, '') + 'x';
+        }
+        els.rateSliderLobby.addEventListener('input', e => updateSpeechRate(e.target.value));
+        els.rateSliderResults.addEventListener('input', e => updateSpeechRate(e.target.value));
+
+        function speakUtterance(text) {
+            return new Promise(resolve => {
+                if (!('speechSynthesis' in window)) { resolve(); return; }
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'ru-RU';
+                utter.rate = state.speechRate;
+                if (state.voiceURI) {
+                    const v = speechSynthesis.getVoices().find(x => x.voiceURI === state.voiceURI);
+                    if (v) utter.voice = v;
+                }
+                utter.onend = () => resolve();
+                utter.onerror = () => resolve();
+                speechSynthesis.speak(utter);
+            });
+        }
+
+        els.testVoiceBtn.addEventListener('click', () => {
+            if (!('speechSynthesis' in window)) {
+                showToast('Озвучка не поддерживается браузером');
+                return;
+            }
+            speechSynthesis.cancel();
+            speakUtterance('Привет! Вот так будет звучать готовая история.');
+        });
+
+        /* ============================
+           8. ИГРОВОЙ ЦИКЛ (7 ШАГОВ)
+        ============================ */
+        els.startGameBtn.addEventListener('click', () => {
+            if (state.players.length < 2) {
+                showToast('Добавь хотя бы одного бота для игры');
+                return;
+            }
+            stopSpeech();
+            state.round = 0;
+            // Создаём по одному пустому листку на каждого игрока
+            state.stories = state.players.map(() => []);
+            switchView('game');
+            renderGameRound();
+        });
+
+        function renderGameRound() {
+            const totalPlayers = state.players.length;
+            const storyIdx = state.round % totalPlayers;
+            state.currentStoryIndex = storyIdx;
+
+            const qObj = QUESTIONS[state.round];
+            els.roundNumberText.textContent = state.round + 1;
+            els.sheetOwnerHint.textContent = `Листок №${storyIdx + 1}`;
+            els.currentQuestionLabel.textContent = qObj.q;
+            els.currentQuestionHint.textContent = qObj.hint;
+
+            els.answerTextarea.value = '';
+            els.answerTextarea.style.color = state.color;
+            els.answerTextarea.style.fontFamily = getAvatarFont(state.avatar);
+            els.charCountText.textContent = '0 / 200';
+            els.answerTextarea.focus();
+
+            // Мини-индикатор статуса игроков сверху
+            els.miniStatusBar.innerHTML = state.players.map(p => `
+                <div class="w-7 h-7 rounded-full overflow-hidden bg-white shadow border-2" style="border-color:${p.color};" title="${escapeHtml(p.name)}">
+                    ${getAvatarSvg(p.avatar)}
+                </div>
+            `).join('');
+        }
+
+        els.answerTextarea.addEventListener('input', () => {
+            els.charCountText.textContent = `${els.answerTextarea.value.length} / 200`;
+        });
+
+        els.submitAnswerBtn.addEventListener('click', () => {
+            const val = els.answerTextarea.value.trim();
+            if (!val) {
+                showToast('Напиши ответ, прежде чем передавать листок');
+                els.answerTextarea.focus();
+                return;
+            }
+
+            const totalPlayers = state.players.length;
+            const qObj = QUESTIONS[state.round];
+
+            // Записываем ответ игрока на текущий листок
+            state.players.forEach((p, pIdx) => {
+                const storyIdx = (pIdx + state.round) % totalPlayers;
+                const answerText = p.id === 'me'
+                    ? val
+                    : BOT_ANSWERS[state.round][Math.floor(Math.random() * BOT_ANSWERS[state.round].length)];
+                state.stories[storyIdx].push({
+                    q: qObj.q,
+                    a: answerText,
+                    authorName: p.name,
+                    authorAvatar: p.avatar,
+                    authorColor: p.color
+                });
+            });
+
+            // Анимация загибания
+            els.activeSheet.classList.remove('sheet-fold-in');
+            els.activeSheet.classList.add('sheet-fold-out');
+
+            setTimeout(() => {
+                els.activeSheet.classList.remove('sheet-fold-out');
+                state.round++;
+                if (state.round >= QUESTIONS.length) {
+                    state.currentStoryIndex = 0;
+                    renderResults();
+                    switchView('results');
+                } else {
+                    renderGameRound();
+                    els.activeSheet.classList.add('sheet-fold-in');
+                }
+            }, 340);
+        });
+
+        /* ============================
+           9. ФИНАЛЬНЫЙ РАЗВОРОТ И ОЗВУЧКА
+        ============================ */
+        function renderResults() {
+            const total = state.stories.length;
+            els.storyTotalText.textContent = total;
+            els.storyIndexText.textContent = state.currentStoryIndex + 1;
+
+            const current = state.stories[state.currentStoryIndex] || [];
+            els.storyLinesContainer.innerHTML = '';
+
+            current.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.id = `story-line-${idx}`;
+                row.className = 'flex items-start gap-2 sm:gap-3 py-1.5 px-1 transition-colors';
+                const color = item.authorColor || '#24304c';
+                const avatarSvg = getAvatarSvg(item.authorAvatar);
+                const authorFont = getAvatarFont(item.authorAvatar);
+                row.innerHTML = `
+                    <!-- На полях слева от красной линии: SVG-аватар и ник -->
+                    <div class="shrink-0 w-[48px] sm:w-[70px] flex flex-col items-center text-center pt-0.5 pr-1">
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden shadow-sm bg-white" style="border: 2px solid ${color};" title="${escapeHtml(item.authorName || '')}">
+                            ${avatarSvg}
+                        </div>
+                        <span class="text-[9px] sm:text-[10px] leading-tight truncate max-w-full mt-0.5 font-medium" style="color:${color};">
+                            ${escapeHtml((item.authorName || '').split(' ')[0])}
+                        </span>
+                    </div>
+                    <!-- Справа от красной линии: вопрос бледно и ответ цветом и шрифтом автора -->
+                    <div class="flex-1 min-w-0 pl-2">
+                        <div class="text-[11px] italic text-[#8f3028]/70">${escapeHtml(item.q)}</div>
+                        <div class="text-xl sm:text-[1.6rem] leading-snug mt-0.5 break-words" style="color:${color}; font-family:${authorFont};">
+                            ${escapeHtml(item.a)}
+                        </div>
+                    </div>
+                `;
+                els.storyLinesContainer.appendChild(row);
+            });
+        }
+
+        function clearReadingHighlight() {
+            document.querySelectorAll('.reading-active').forEach(el => el.classList.remove('reading-active'));
+        }
+
+        function stopSpeech() {
+            state.speechCancelled = true;
+            state.isSpeaking = false;
+            state.isPaused = false;
+            if ('speechSynthesis' in window) speechSynthesis.cancel();
+            clearReadingHighlight();
+            els.readStoryBtn.classList.remove('hidden');
+            els.pauseStoryBtn.classList.add('hidden');
+            els.stopStoryBtn.classList.add('hidden');
+            els.pauseStoryBtn.textContent = 'Пауза';
+        }
+
+        els.readStoryBtn.addEventListener('click', async () => {
+            if (!('speechSynthesis' in window)) {
+                showToast('Твой браузер не поддерживает озвучку');
+                return;
+            }
+            stopSpeech();
+            state.speechCancelled = false;
+            state.isSpeaking = true;
+
+            els.readStoryBtn.classList.add('hidden');
+            els.pauseStoryBtn.classList.remove('hidden');
+            els.stopStoryBtn.classList.remove('hidden');
+
+            const current = state.stories[state.currentStoryIndex] || [];
+            for (let i = 0; i < current.length; i++) {
+                if (state.speechCancelled) break;
+                clearReadingHighlight();
+                const rowEl = document.getElementById(`story-line-${i}`);
+                if (rowEl) {
+                    rowEl.classList.add('reading-active');
+                    rowEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+                // Зачитываем ТОЛЬКО получившийся текст (сам ответ игрока), без названий вопросов!
+                await speakUtterance(current[i].a);
+                if (state.speechCancelled) break;
+                await new Promise(r => setTimeout(r, 220));
+            }
+            stopSpeech();
+        });
+
+        els.pauseStoryBtn.addEventListener('click', () => {
+            if (!('speechSynthesis' in window)) return;
+            if (speechSynthesis.paused) {
+                speechSynthesis.resume();
+                state.isPaused = false;
+                els.pauseStoryBtn.textContent = 'Пауза';
+            } else {
+                speechSynthesis.pause();
+                state.isPaused = true;
+                els.pauseStoryBtn.textContent = 'Продолжить';
+            }
+        });
+
+        els.stopStoryBtn.addEventListener('click', stopSpeech);
+
+        els.prevStoryBtn.addEventListener('click', () => {
+            stopSpeech();
+            state.currentStoryIndex = (state.currentStoryIndex - 1 + state.stories.length) % state.stories.length;
+            renderResults();
+        });
+
+        els.nextStoryBtn.addEventListener('click', () => {
+            stopSpeech();
+            state.currentStoryIndex = (state.currentStoryIndex + 1) % state.stories.length;
+            renderResults();
+        });
+
+        els.playAgainBtn.addEventListener('click', () => {
+            stopSpeech();
+            switchView('lobby');
+        });
+
+        // Инициализация при запуске
+        renderProfilePickers();
+        applyInkColor(state.color);
+        applyAvatarFont(state.avatar);
+        syncTtsToggleUI();
+        updateSpeechRate(state.speechRate);
+    </script>
+</body>
+</html>
