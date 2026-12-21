@@ -327,23 +327,27 @@
         <!-- ЭКРАН 4: ФИНАЛЬНЫЙ РАЗВОРОТ ИСТОРИЙ -->
         <section id="viewResults" class="hidden">
             <div class="bg-[#f0e6d2]/95 rounded-2xl p-3 sm:p-4 mb-3 shadow-xl border border-[#cbb89d]">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                     <div class="flex items-center gap-2">
-                        <button id="prevStoryBtn" class="w-9 h-9 rounded-xl bg-white/80 hover:bg-white border border-[#cbb89d] font-bold text-[#2b2119]">←</button>
                         <span class="text-sm font-bold text-[#2b2119]">
-                            История <span id="storyIndexText">1</span> / <span id="storyTotalText">4</span>
+                            Листок <span id="storyIndexText">1</span> / <span id="storyTotalText">4</span>
                         </span>
-                        <button id="nextStoryBtn" class="w-9 h-9 rounded-xl bg-white/80 hover:bg-white border border-[#cbb89d] font-bold text-[#2b2119]">→</button>
+                        <span id="readerTurnBadge" class="px-2.5 py-0.5 rounded-full bg-[#8f3028]/15 text-[#8f3028] text-xs font-semibold">
+                            Читает: …
+                        </span>
                     </div>
-                    <button id="playAgainBtn" class="px-3.5 py-2 rounded-xl bg-[#2b2119] hover:bg-[#3f3126] text-[#f7efe0] text-xs font-semibold transition">
+                    <button id="playAgainBtn" class="px-3.5 py-1.5 rounded-xl bg-[#2b2119] hover:bg-[#3f3126] text-[#f7efe0] text-xs font-semibold transition">
                         В лобби
                     </button>
                 </div>
 
+                <!-- Очередь игроков с выделением активного -->
+                <div id="readerQueueBar" class="flex items-center gap-2 overflow-x-auto pb-1 mb-2.5"></div>
+
                 <div id="resultsTtsBar" class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#cbb89d]/70">
                     <div class="flex items-center gap-2">
                         <button id="readStoryBtn" class="px-3.5 py-1.5 rounded-xl bg-[#8f3028] hover:bg-[#a3382f] text-white text-xs font-semibold transition">
-                            ▶ Озвучить
+                            ▶ Озвучить открытое
                         </button>
                         <button id="pauseStoryBtn" class="hidden px-3 py-1.5 rounded-xl bg-white border border-[#cbb89d] text-[#2b2119] text-xs font-semibold">
                             Пауза
@@ -364,6 +368,17 @@
 
             <div class="paper-sheet p-4 sm:p-7">
                 <div id="storyLinesContainer" class="space-y-3"></div>
+
+                <!-- Панель раскрытия строчек -->
+                <div id="revealControlsBox" class="mt-5 pt-4 border-t border-[#8a7760]/25 text-center">
+                    <button id="revealNextLineBtn" class="btn-stamp w-full sm:w-auto px-8 py-3 rounded-2xl font-semibold text-sm sm:text-base">
+                        Раскрыть следующую строчку
+                    </button>
+                    <button id="nextReaderBtn" class="hidden w-full sm:w-auto px-8 py-3 rounded-2xl bg-[#2b2119] hover:bg-[#3f3126] text-[#f7efe0] font-semibold text-sm sm:text-base transition shadow-lg">
+                        Следующий листок →
+                    </button>
+                    <p id="waitingReaderHint" class="hidden text-xs sm:text-sm text-[#6e6150] italic py-1"></p>
+                </div>
             </div>
         </section>
 
@@ -529,6 +544,11 @@
             nextStoryBtn: document.getElementById('nextStoryBtn'),
             storyIndexText: document.getElementById('storyIndexText'),
             storyTotalText: document.getElementById('storyTotalText'),
+            readerTurnBadge: document.getElementById('readerTurnBadge'),
+            readerQueueBar: document.getElementById('readerQueueBar'),
+            revealNextLineBtn: document.getElementById('revealNextLineBtn'),
+            nextReaderBtn: document.getElementById('nextReaderBtn'),
+            waitingReaderHint: document.getElementById('waitingReaderHint'),
             playAgainBtn: document.getElementById('playAgainBtn'),
             resultsTtsBar: document.getElementById('resultsTtsBar'),
             readStoryBtn: document.getElementById('readStoryBtn'),
@@ -942,7 +962,9 @@
                     await updateDoc(roomRef(state.roomCode), {
                         phase: 'results',
                         storiesJson: JSON.stringify(stories),
-                        answers: {}
+                        answers: {},
+                        revealStoryIdx: 0,
+                        revealedCount: 0
                     });
                 } else {
                     await updateDoc(roomRef(state.roomCode), {
@@ -985,72 +1007,191 @@
         /* ============================
            9. ФИНАЛ И ИИ-ОЗВУЧКА
         ============================ */
-        function renderResults() {
-            const stories = JSON.parse((state.roomData && state.roomData.storiesJson) || '[]');
-            const total = stories.length;
-            if (total === 0) return;
-            if (state.currentStoryIndex >= total) state.currentStoryIndex = 0;
-
-            els.storyTotalText.textContent = total;
-            els.storyIndexText.textContent = state.currentStoryIndex + 1;
-            const current = stories[state.currentStoryIndex] || [];
-            els.storyLinesContainer.innerHTML = '';
-
-            current.forEach((item, idx) => {
-                const row = document.createElement('div');
-                row.id = `story-line-${idx}`;
-                row.className = 'flex items-start gap-2 sm:gap-3 py-1.5 px-1 transition-colors';
-                const color = item.authorColor || '#24304c';
-                row.innerHTML = `
-                    <div class="shrink-0 w-[48px] sm:w-[70px] flex flex-col items-center text-center pt-0.5 pr-1">
-                        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden shadow-sm bg-white" style="border: 2px solid ${color};" title="${escapeHtml(item.authorName || '')}">
-                            ${getAvatarSvg(item.authorAvatar)}
-                        </div>
-                        <span class="text-[9px] sm:text-[10px] leading-tight truncate max-w-full mt-0.5 font-medium" style="color:${color};">
-                            ${escapeHtml((item.authorName || '').split(' ')[0])}
-                        </span>
-                    </div>
-                    <div class="flex-1 min-w-0 pl-2">
-                        <div class="text-[11px] italic text-[#8f3028]/70">${escapeHtml(item.q)}</div>
-                        <div class="text-xl sm:text-[1.6rem] leading-snug mt-0.5 break-words" style="color:${color}; font-family:${getAvatarFont(item.authorAvatar)};">
-                            ${escapeHtml(item.a)}
-                        </div>
-                    </div>
-                `;
-                els.storyLinesContainer.appendChild(row);
-            });
+        function canControlReveal() {
+            const data = state.roomData;
+            if (!data) return false;
+            const players = data.players || [];
+            const idx = data.revealStoryIdx || 0;
+            const activePlayer = players[idx % players.length];
+            if (!activePlayer) return false;
+            if (activePlayer.id === state.myId) return true;
+            // Если очередь за ботом — его листок раскрывает хост
+            if (activePlayer.isBot && isHost()) return true;
+            return false;
         }
 
-        els.prevStoryBtn.addEventListener('click', () => {
-            stopSpeech();
-            const stories = JSON.parse((state.roomData && state.roomData.storiesJson) || '[]');
-            if (!stories.length) return;
-            state.currentStoryIndex = (state.currentStoryIndex - 1 + stories.length) % stories.length;
-            renderResults();
+        function renderResults() {
+            const data = state.roomData;
+            const stories = JSON.parse((data && data.storiesJson) || '[]');
+            const players = (data && data.players) || [];
+            const total = stories.length;
+            if (total === 0) return;
+
+            const storyIdx = Math.min(data.revealStoryIdx || 0, total - 1);
+            const revealedCount = data.revealedCount || 0;
+            state.currentStoryIndex = storyIdx;
+
+            const activeReader = players[storyIdx % players.length] || { name: 'Игрок', avatar: 'hare', color: '#8f3028' };
+            const isMyTurn = canControlReveal();
+            const current = stories[storyIdx] || [];
+            const allRevealed = revealedCount >= current.length;
+
+            els.storyTotalText.textContent = total;
+            els.storyIndexText.textContent = storyIdx + 1;
+            els.readerTurnBadge.textContent = activeReader.id === state.myId
+                ? 'Твоя очередь раскрывать!'
+                : `Читает: ${activeReader.name}`;
+
+            // Очередь игроков с выделением активного аватара
+            els.readerQueueBar.innerHTML = players.map((p, i) => {
+                const isActive = i === storyIdx % players.length;
+                const isDone = i < storyIdx;
+                return `
+                    <div class="flex flex-col items-center shrink-0 transition-all ${isActive ? 'scale-110 px-1' : (isDone ? 'opacity-45' : 'opacity-65')}">
+                        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden bg-white shadow ${isActive ? 'ring-4 ring-[#8f3028]/40' : ''}" style="border: 2.5px solid ${p.color};">
+                            ${getAvatarSvg(p.avatar)}
+                        </div>
+                        <span class="text-[10px] mt-0.5 max-w-[56px] truncate ${isActive ? 'font-bold text-[#8f3028]' : 'text-[#5a4e40]'}">
+                            ${escapeHtml(p.name)}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            // Отображение только раскрытых строчек
+            els.storyLinesContainer.innerHTML = '';
+            if (revealedCount === 0) {
+                const folded = document.createElement('div');
+                folded.className = 'py-8 text-center text-[#6e6150] italic';
+                folded.textContent = isMyTurn
+                    ? 'Листок загнут! Нажми кнопку ниже, чтобы раскрыть первую строчку («Кто?»).'
+                    : `Листок загнут. Ждём, пока ${activeReader.name} раскроет первую строчку…`;
+                els.storyLinesContainer.appendChild(folded);
+            } else {
+                current.slice(0, revealedCount).forEach((item, idx) => {
+                    const row = document.createElement('div');
+                    row.id = `story-line-${idx}`;
+                    row.className = 'flex items-start gap-2 sm:gap-3 py-1.5 px-1 transition-colors sheet-fold-in';
+                    const color = item.authorColor || '#24304c';
+                    row.innerHTML = `
+                        <div class="shrink-0 w-[48px] sm:w-[70px] flex flex-col items-center text-center pt-0.5 pr-1">
+                            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden shadow-sm bg-white" style="border: 2px solid ${color};" title="${escapeHtml(item.authorName || '')}">
+                                ${getAvatarSvg(item.authorAvatar)}
+                            </div>
+                            <span class="text-[9px] sm:text-[10px] leading-tight truncate max-w-full mt-0.5 font-medium" style="color:${color};">
+                                ${escapeHtml((item.authorName || '').split(' ')[0])}
+                            </span>
+                        </div>
+                        <div class="flex-1 min-w-0 pl-2">
+                            <div class="text-[11px] italic text-[#8f3028]/70">${escapeHtml(item.q)}</div>
+                            <div class="text-xl sm:text-[1.6rem] leading-snug mt-0.5 break-words" style="color:${color}; font-family:${getAvatarFont(item.authorAvatar)};">
+                                ${escapeHtml(item.a)}
+                            </div>
+                        </div>
+                    `;
+                    els.storyLinesContainer.appendChild(row);
+                });
+            }
+
+            // Кнопки управления раскрытием
+            if (isMyTurn) {
+                els.waitingReaderHint.classList.add('hidden');
+                if (!allRevealed) {
+                    const nextQ = current[revealedCount]?.q || 'строчку';
+                    els.revealNextLineBtn.classList.remove('hidden');
+                    els.revealNextLineBtn.textContent = `Раскрыть: «${nextQ}» (${revealedCount + 1}/${current.length})`;
+                    els.nextReaderBtn.classList.add('hidden');
+                } else {
+                    els.revealNextLineBtn.classList.add('hidden');
+                    if (storyIdx < total - 1) {
+                        const nextPlayer = players[(storyIdx + 1) % players.length];
+                        els.nextReaderBtn.classList.remove('hidden');
+                        els.nextReaderBtn.textContent = `Передать ход: ${nextPlayer ? nextPlayer.name : 'дальше'} →`;
+                    } else {
+                        els.nextReaderBtn.classList.add('hidden');
+                        els.waitingReaderHint.classList.remove('hidden');
+                        els.waitingReaderHint.textContent = 'Все листки раскрыты! Можно возвращаться в лобби.';
+                    }
+                }
+            } else {
+                els.revealNextLineBtn.classList.add('hidden');
+                els.nextReaderBtn.classList.add('hidden');
+                els.waitingReaderHint.classList.remove('hidden');
+                els.waitingReaderHint.textContent = allRevealed
+                    ? (storyIdx < total - 1 ? `Ждём, пока ${activeReader.name} передаст ход дальше…` : 'Все листки раскрыты!')
+                    : `Ждём, пока ${activeReader.name} раскроет следующую строчку…`;
+            }
+        }
+
+        els.revealNextLineBtn.addEventListener('click', async () => {
+            if (!canControlReveal()) return;
+            const data = state.roomData;
+            const stories = JSON.parse(data.storiesJson || '[]');
+            const storyIdx = data.revealStoryIdx || 0;
+            const current = stories[storyIdx] || [];
+            const nextCount = Math.min((data.revealedCount || 0) + 1, current.length);
+            els.revealNextLineBtn.disabled = true;
+            try {
+                await updateDoc(roomRef(state.roomCode), { revealedCount: nextCount });
+            } catch (e) {
+                console.error(e);
+                showToast('Не удалось раскрыть строчку');
+            } finally {
+                els.revealNextLineBtn.disabled = false;
+            }
         });
 
-        els.nextStoryBtn.addEventListener('click', () => {
+        els.nextReaderBtn.addEventListener('click', async () => {
+            if (!canControlReveal()) return;
             stopSpeech();
-            const stories = JSON.parse((state.roomData && state.roomData.storiesJson) || '[]');
-            if (!stories.length) return;
-            state.currentStoryIndex = (state.currentStoryIndex + 1) % stories.length;
-            renderResults();
+            const data = state.roomData;
+            const stories = JSON.parse(data.storiesJson || '[]');
+            const nextIdx = (data.revealStoryIdx || 0) + 1;
+            if (nextIdx >= stories.length) return;
+            els.nextReaderBtn.disabled = true;
+            try {
+                await updateDoc(roomRef(state.roomCode), {
+                    revealStoryIdx: nextIdx,
+                    revealedCount: 0
+                });
+            } catch (e) {
+                console.error(e);
+                showToast('Не удалось передать ход');
+            } finally {
+                els.nextReaderBtn.disabled = false;
+            }
         });
 
         els.playAgainBtn.addEventListener('click', async () => {
             stopSpeech();
             if (isHost()) {
-                await updateDoc(roomRef(state.roomCode), { phase: 'lobby', round: 0, answers: {} });
+                await updateDoc(roomRef(state.roomCode), {
+                    phase: 'lobby',
+                    round: 0,
+                    answers: {},
+                    revealStoryIdx: 0,
+                    revealedCount: 0
+                });
             } else {
                 showToast('Ждём, пока хост вернёт всех в лобби');
             }
         });
 
-        /* Настройки ИИ-озвучки */
+        /* Настройки ИИ-озвучки (с фиксом для мобильных браузеров) */
+        function getBestRussianVoice() {
+            if (!('speechSynthesis' in window)) return null;
+            const voices = speechSynthesis.getVoices();
+            if (state.voiceURI) {
+                const picked = voices.find(v => v.voiceURI === state.voiceURI);
+                if (picked) return picked;
+            }
+            return voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ru')) || null;
+        }
+
         function loadVoices() {
             if (!('speechSynthesis' in window)) return;
             const voices = speechSynthesis.getVoices();
-            const ruVoices = voices.filter(v => v.lang.toLowerCase().startsWith('ru'));
+            const ruVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
             const list = ruVoices.length ? ruVoices : voices;
             els.voiceSelect.innerHTML = '<option value="">Системный русский голос</option>';
             list.forEach(v => {
@@ -1090,16 +1231,23 @@
         function speakUtterance(text) {
             return new Promise(resolve => {
                 if (!('speechSynthesis' in window)) { resolve(); return; }
-                const utter = new SpeechSynthesisUtterance(text);
-                utter.lang = 'ru-RU';
-                utter.rate = state.speechRate;
-                if (state.voiceURI) {
-                    const v = speechSynthesis.getVoices().find(x => x.voiceURI === state.voiceURI);
-                    if (v) utter.voice = v;
+                try {
+                    const utter = new SpeechSynthesisUtterance(text);
+                    utter.lang = 'ru-RU';
+                    utter.rate = state.speechRate;
+                    const bestVoice = getBestRussianVoice();
+                    if (bestVoice) utter.voice = bestVoice;
+
+                    let done = false;
+                    const finish = () => { if (!done) { done = true; resolve(); } };
+                    utter.onend = finish;
+                    utter.onerror = finish;
+                    // Страховочный таймер, чтобы озвучка не зависала на iOS/Android
+                    setTimeout(finish, Math.max(2500, text.length * 140));
+                    speechSynthesis.speak(utter);
+                } catch (e) {
+                    resolve();
                 }
-                utter.onend = () => resolve();
-                utter.onerror = () => resolve();
-                speechSynthesis.speak(utter);
             });
         }
 
@@ -1126,7 +1274,16 @@
         }
 
         els.readStoryBtn.addEventListener('click', async () => {
-            if (!('speechSynthesis' in window)) { showToast('Твой браузер не поддерживает озвучку'); return; }
+            if (!('speechSynthesis' in window)) { showToast('Твой браузер не поддерживает озвучку. Открой в Chrome или Safari.'); return; }
+            const data = state.roomData;
+            const stories = JSON.parse((data && data.storiesJson) || '[]');
+            const current = stories[data.revealStoryIdx || 0] || [];
+            const revealedCount = data.revealedCount || 0;
+            if (revealedCount === 0) {
+                showToast('Сначала раскрой хотя бы одну строчку');
+                return;
+            }
+
             stopSpeech();
             state.speechCancelled = false;
             state.isSpeaking = true;
@@ -1134,9 +1291,7 @@
             els.pauseStoryBtn.classList.remove('hidden');
             els.stopStoryBtn.classList.remove('hidden');
 
-            const stories = JSON.parse((state.roomData && state.roomData.storiesJson) || '[]');
-            const current = stories[state.currentStoryIndex] || [];
-            for (let i = 0; i < current.length; i++) {
+            for (let i = 0; i < Math.min(revealedCount, current.length); i++) {
                 if (state.speechCancelled) break;
                 clearReadingHighlight();
                 const rowEl = document.getElementById(`story-line-${i}`);
