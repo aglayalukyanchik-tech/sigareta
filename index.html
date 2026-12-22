@@ -556,7 +556,7 @@
 
         function renderAvatarHtml(id) {
             const av = getAvatarObj(id);
-            return `<div class="w-full h-full relative rounded-full overflow-hidden">${av.svg}<img src="${av.img}" alt="${escapeHtml(av.name)}" class="absolute inset-0 w-full h-full object-cover scale-[1.85]" style="object-position:50% 44%;" onerror="this.remove()"></div>`;
+            return `<div class="w-full h-full relative rounded-full overflow-hidden">${av.svg}<img src="${av.img}?v=2" alt="${escapeHtml(av.name)}" class="absolute inset-0 w-full h-full object-cover object-center" onerror="this.remove()"></div>`;
         }
 
         function isHost() {
