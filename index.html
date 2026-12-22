@@ -305,7 +305,7 @@
                     </h2>
                     <p id="currentQuestionHint" class="text-xs text-[#6e6150] mb-4">Например: Сонный енот</p>
 
-                    <div class="bg-white/40 rounded-xl p-2 mb-4 border border-[#cbb89d]/60">
+                    <div class="mb-4">
                         <textarea id="answerInput" rows="3" maxlength="140" class="lined-textarea" placeholder="Пиши сюда…"></textarea>
                     </div>
 
@@ -985,12 +985,12 @@
             if (myIdx < 0) return;
             const storyIdx = (myIdx + round) % players.length;
             const key = `${storyIdx}_${round}`;
-            const answers = { ...(data.answers || {}) };
-            answers[key] = { text, author: state.playerName || players[myIdx].name, avatar: state.avatar, color: state.color };
+            const answerObj = { text, author: state.playerName || players[myIdx].name, avatar: state.avatar, color: state.color };
             els.submitAnswerBtn.disabled = true;
             try {
-                await updateDoc(roomRef(state.roomCode), { answers });
-                state.roomData.answers = answers;
+                await updateDoc(roomRef(state.roomCode), { [`answers.${key}`]: answerObj });
+                if (!state.roomData.answers) state.roomData.answers = {};
+                state.roomData.answers[key] = answerObj;
                 renderGameRound();
                 if (isHost()) await checkAdvanceRound();
             } catch (e) {
