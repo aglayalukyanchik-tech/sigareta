@@ -130,7 +130,7 @@
     <!-- Тост уведомлений -->
     <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-[#2b2119] text-[#f7efe0] text-xs sm:text-sm font-semibold shadow-2xl border border-[#cbb89d]/40 text-center max-w-[90vw]"></div>
 
-    <div class="w-full max-w-2xl">
+    <div class="w-full max-w-4xl">
         <!-- Заголовок -->
         <header class="text-center mb-4 sm:mb-6">
             <h1 class="text-3xl sm:text-5xl font-bold text-[#f7efe0] tracking-tight" style="font-family: 'Playfair Display', serif;">
@@ -149,7 +149,7 @@
             <p class="text-xs text-[#6e6150] mb-4">Выбери ник, персонажа и цвет чернил</p>
 
             <div class="flex flex-col sm:flex-row items-center gap-4 mb-5">
-                <div id="profilePreviewAvatar" class="w-20 h-20 rounded-full border-4 bg-white overflow-hidden shrink-0 shadow"></div>
+                <div id="profilePreviewAvatar" class="w-20 h-20 sm:w-28 sm:h-28 rounded-full border-4 bg-white overflow-hidden shrink-0 shadow"></div>
                 <div class="w-full">
                     <label class="block text-[11px] font-bold uppercase tracking-wider text-[#6e6150] mb-1">Имя игрока</label>
                     <input id="playerNameInput" type="text" maxlength="18" placeholder="Например, Аня"
@@ -579,10 +579,13 @@
             Object.entries(map).forEach(([k, el]) => {
                 if (!el) return;
                 if (k === name) {
+                    const wasHidden = el.classList.contains('hidden');
                     el.classList.remove('hidden');
-                    el.classList.remove('view-enter');
-                    void el.offsetWidth;
-                    el.classList.add('view-enter');
+                    if (wasHidden) {
+                        el.classList.remove('view-enter');
+                        void el.offsetWidth;
+                        el.classList.add('view-enter');
+                    }
                 } else {
                     el.classList.add('hidden');
                 }
@@ -606,7 +609,7 @@
                         btn.classList.add('selected');
                         btn.style.borderColor = state.color;
                     }
-                    btn.innerHTML = `<div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden">${renderAvatarHtml(av.id)}</div>`;
+                    btn.innerHTML = `<div class="w-11 h-11 sm:w-16 sm:h-16 rounded-full overflow-hidden">${renderAvatarHtml(av.id)}</div>`;
                     btn.addEventListener('click', () => {
                         state.avatar = av.id;
                         applyAvatarFont(av.id);
@@ -673,6 +676,7 @@
                 state.viewingStoryIdx = null;
                 renderGameRound();
                 switchView('game');
+                if (isHost()) checkAdvanceRound();
             } else if (data.phase === 'results') {
                 if (state.inLobbyLocal) {
                     renderLobby();
@@ -794,7 +798,7 @@
                 btn.type = 'button';
                 btn.className = 'avatar-option rounded-xl p-1 flex items-center justify-center';
                 if (av.id === state.avatar) { btn.classList.add('selected'); btn.style.borderColor = state.color; }
-                btn.innerHTML = `<div class="w-9 h-9 rounded-full overflow-hidden">${renderAvatarHtml(av.id)}</div>`;
+                btn.innerHTML = `<div class="w-10 h-10 sm:w-14 sm:h-14 rounded-full overflow-hidden">${renderAvatarHtml(av.id)}</div>`;
                 btn.addEventListener('click', () => updateMyProfileInRoom(av.id, state.color));
                 els.lobbyAvatarGrid.appendChild(btn);
             });
@@ -897,15 +901,16 @@
                 const sIdx = (idx + round) % players.length;
                 const done = Boolean(answers[`${sIdx}_${round}`]);
                 const badge = document.createElement('div');
-                badge.className = `w-7 h-7 rounded-full overflow-hidden border-2 bg-white transition ${done ? 'opacity-100 scale-105' : 'opacity-40 grayscale'}`;
+                badge.className = `w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 bg-white transition ${done ? 'opacity-100 scale-105' : 'opacity-40 grayscale'}`;
                 badge.style.borderColor = done ? '#16a34a' : '#cbb89d';
                 badge.innerHTML = renderAvatarHtml(p.avatar);
                 els.miniStatusBar.appendChild(badge);
             });
         }
 
+        let isAdvancingRound = false;
         async function checkAdvanceRound() {
-            if (!isHost() || !state.roomData || state.roomData.phase !== 'playing') return;
+            if (!isHost() || !state.roomData || state.roomData.phase !== 'playing' || isAdvancingRound) return;
             const data = state.roomData;
             const round = data.round || 0;
             const players = data.players || [];
@@ -924,127 +929,22 @@
             });
 
             const allDone = players.every((_, idx) => Boolean(answers[`${(idx + round) % players.length}_${round}`]));
-            if (allDone) {
-                if (round + 1 < QUESTIONS.length) {
-                    await updateDoc(roomRef(state.roomCode), { answers, round: round + 1 });
-                } else {
-                    await updateDoc(roomRef(state.roomCode), { answers, phase: 'results', revealStoryIdx: 0, revealedCount: 0 });
-                }
-            } else if (changed) {
-                await updateDoc(roomRef(state.roomCode), { answers });
-            }
-        }
-
-        els.submitAnswerBtn.addEventListener('click', async () => {
-            const text = els.answerInput.value.trim();
-            if (!text) { showToast('Напиши хоть пару слов!'); return; }
-            const data = state.roomData;
-            const round = data.round || 0;
-            const players = data.players || [];
-            const myIdx = players.findIndex(p => p.id === state.myId);
-            if (myIdx < 0) return;
-            const storyIdx = (myIdx + round) % players.length;
-            const key = `${storyIdx}_${round}`;
-            els.submitAnswerBtn.disabled = true;
-            try {
-                await updateDoc(roomRef(state.roomCode), {
-                    [`answers.${key}`]: { text, author: state.playerName || 'Игрок', avatar: state.avatar, color: state.color }
-                });
-                if (isHost()) await checkAdvanceRound();
-            } catch (e) {
-                console.error(e);
-                showToast('Не удалось отправить ответ');
-            } finally {
-                els.submitAnswerBtn.disabled = false;
-            }
-        });
-
-        /* ============================
-           7. ФИНАЛЬНОЕ РАСКРЫТИЕ ЛИСТКОВ
-        ============================ */
-        function renderResults() {
-            const data = state.roomData;
-            if (!data) return;
-            const players = data.players || [];
-            const answers = data.answers || {};
-            const activeStoryIdx = data.revealStoryIdx || 0;
-            const displayIdx = state.viewingStoryIdx !== null ? state.viewingStoryIdx : activeStoryIdx;
-            const isViewingPast = state.viewingStoryIdx !== null && state.viewingStoryIdx < activeStoryIdx;
-            const revealedCount = isViewingPast ? QUESTIONS.length : (data.revealedCount || 0);
-
-            const reader = players[activeStoryIdx] || players[0];
-            const isMyTurn = reader && (reader.id === state.myId || (reader.isBot && isHost()));
-
-            els.storyIndexText.textContent = displayIdx + 1;
-            els.storyTotalText.textContent = players.length;
-            els.readerTurnBadge.textContent = `Читает: ${reader ? reader.name : '—'}`;
-            els.prevStoryBtn.disabled = displayIdx <= 0;
-            els.nextStoryBtn.disabled = displayIdx >= activeStoryIdx;
-
-            els.readersQueue.innerHTML = '';
-            players.forEach((p, idx) => {
-                const isActive = idx === activeStoryIdx;
-                const badge = document.createElement('button');
-                badge.type = 'button';
-                badge.className = `flex items-center gap-1.5 px-2.5 py-1 rounded-full shrink-0 border ${isActive ? 'bg-[#8f3028] text-white border-[#8f3028] shadow' : 'bg-white/70 text-[#2b2119] border-[#cbb89d]'}`;
-                badge.innerHTML = `<div class="w-5 h-5 rounded-full overflow-hidden bg-white">${renderAvatarHtml(p.avatar)}</div><span class="text-[11px] font-bold">${escapeHtml(p.name)}</span>`;
-                badge.addEventListener('click', () => {
-                    if (idx <= activeStoryIdx) {
-                        state.viewingStoryIdx = idx === activeStoryIdx ? null : idx;
-                        renderResults();
+            if (allDone || changed) {
+                isAdvancingRound = true;
+                try {
+                    if (allDone) {
+                        if (round + 1 < QUESTIONS.length) {
+                            await updateDoc(roomRef(state.roomCode), { answers, round: round + 1 });
+                        } else {
+                            await updateDoc(roomRef(state.roomCode), { answers, phase: 'results', revealStoryIdx: 0, revealedCount: 0 });
+                        }
+                    } else if (changed) {
+                        await updateDoc(roomRef(state.roomCode), { answers });
                     }
-                });
-                els.readersQueue.appendChild(badge);
-            });
-
-            els.storyLinesContainer.innerHTML = '';
-            for (let r = 0; r < QUESTIONS.length; r++) {
-                if (r >= revealedCount) break;
-                const line = answers[`${displayIdx}_${r}`];
-                if (!line) continue;
-                const div = document.createElement('div');
-                div.className = `line-reveal ${r > 0 ? 'pt-2 fold-line' : ''}`;
-                const avObj = getAvatarObj(line.avatar);
-                div.innerHTML = `
-                    <div class="flex items-center justify-between mb-0.5">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#6e6150]">${QUESTIONS[r].q}</span>
-                        <span class="flex items-center gap-1 text-[10px] text-[#6e6150]">
-                            <span class="w-4 h-4 rounded-full overflow-hidden inline-block">${renderAvatarHtml(line.avatar)}</span>
-                            ${escapeHtml(line.author)}
-                        </span>
-                    </div>
-                    <div class="text-2xl sm:text-3xl leading-snug" style="font-family:${avObj.font}; color:${line.color};">
-                        ${escapeHtml(line.text)}
-                    </div>
-                `;
-                els.storyLinesContainer.appendChild(div);
-            }
-
-            if (isViewingPast) {
-                els.revealNextLineBtn.classList.add('hidden');
-                els.nextReaderBtn.classList.add('hidden');
-                els.waitingReaderHint.classList.remove('hidden');
-                els.waitingReaderHint.textContent = 'Ты смотришь прошлый листок. Нажми «→», чтобы вернуться.';
-            } else if (revealedCount < QUESTIONS.length) {
-                els.nextReaderBtn.classList.add('hidden');
-                if (isMyTurn) {
-                    els.revealNextLineBtn.classList.remove('hidden');
-                    els.waitingReaderHint.classList.add('hidden');
-                    els.revealNextLineBtn.textContent = `Раскрыть: «${QUESTIONS[revealedCount].q}»`;
-                } else {
-                    els.revealNextLineBtn.classList.add('hidden');
-                    els.waitingReaderHint.classList.remove('hidden');
-                    els.waitingReaderHint.textContent = `Сейчас раскрывает листок ${reader.name}…`;
-                }
-            } else {
-                els.revealNextLineBtn.classList.add('hidden');
-                if (isMyTurn && activeStoryIdx + 1 < players.length) {
-                    els.nextReaderBtn.classList.remove('hidden');
-                    els.waitingReaderHint.classList.add('hidden');
-                } else {
-                    els.nextReaderBtn.classList.add('hidden');
-                    els.waitingReaderHint.classList.remove('hidden');
-                    els.waitingReaderHint.textContent = activeStoryIdx + 1 >= players.length ? 'Все листки раскрыты! Можно нажать «В лобби».' : `Ждём, пока ${reader.name} передаст ход…`;
+                } catch (e) {
+                    console.error(e);
+                } finally {
+                    isAdvancingRound = false;
                 }
             }
         }
