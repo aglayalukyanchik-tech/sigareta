@@ -1153,7 +1153,7 @@
             const parts = [];
             for (let r = 0; r < revealedCount; r++) {
                 const line = (data.answers || {})[`${displayIdx}_${r}`];
-                if (line) parts.push(`${QUESTIONS[r].q} ${line.text}`);
+                if (line) parts.push(line.text);
             }
             if (!parts.length) { showToast('Сначала раскрой хотя бы одну строчку!'); return; }
             speakText(parts.join('. '));
