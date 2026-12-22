@@ -896,15 +896,30 @@
                 setTimeout(() => els.answerInput.focus(), 100);
             }
 
-            els.miniStatusBar.innerHTML = '';
+            // Обновляем статусы игроков без пересоздания картинок (чтобы лист не мигал и не дёргался)
+            const expectedIds = players.map(p => p.id).join(',');
+            if (els.miniStatusBar.dataset.playerIds !== expectedIds) {
+                els.miniStatusBar.innerHTML = '';
+                els.miniStatusBar.dataset.playerIds = expectedIds;
+                players.forEach((p) => {
+                    const badge = document.createElement('div');
+                    badge.dataset.pid = p.id;
+                    badge.className = 'w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 bg-white transition-all duration-300';
+                    badge.innerHTML = renderAvatarHtml(p.avatar);
+                    els.miniStatusBar.appendChild(badge);
+                });
+            }
             players.forEach((p, idx) => {
                 const sIdx = (idx + round) % players.length;
                 const done = Boolean(answers[`${sIdx}_${round}`]);
-                const badge = document.createElement('div');
-                badge.className = `w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 bg-white transition ${done ? 'opacity-100 scale-105' : 'opacity-40 grayscale'}`;
-                badge.style.borderColor = done ? '#16a34a' : '#cbb89d';
-                badge.innerHTML = renderAvatarHtml(p.avatar);
-                els.miniStatusBar.appendChild(badge);
+                const badge = els.miniStatusBar.querySelector(`[data-pid="${p.id}"]`);
+                if (badge) {
+                    badge.style.borderColor = done ? '#16a34a' : '#cbb89d';
+                    badge.classList.toggle('opacity-100', done);
+                    badge.classList.toggle('scale-105', done);
+                    badge.classList.toggle('opacity-40', !done);
+                    badge.classList.toggle('grayscale', !done);
+                }
             });
         }
 
@@ -934,31 +949,25 @@
             });
 
             const allDone = players.every((_, idx) => Boolean(answers[`${(idx + round) % players.length}_${round}`]));
-            // Обновляем статусы игроков без пересоздания картинок (чтобы лист не мигал и не дёргался)
-            const expectedIds = players.map(p => p.id).join(',');
-            if (els.miniStatusBar.dataset.playerIds !== expectedIds) {
-                els.miniStatusBar.innerHTML = '';
-                els.miniStatusBar.dataset.playerIds = expectedIds;
-                players.forEach((p) => {
-                    const badge = document.createElement('div');
-                    badge.dataset.pid = p.id;
-                    badge.className = 'w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 bg-white transition-all duration-300';
-                    badge.innerHTML = renderAvatarHtml(p.avatar);
-                    els.miniStatusBar.appendChild(badge);
-                });
-            }
-            players.forEach((p, idx) => {
-                const sIdx = (idx + round) % players.length;
-                const done = Boolean(answers[`${sIdx}_${round}`]);
-                const badge = els.miniStatusBar.querySelector(`[data-pid="${p.id}"]`);
-                if (badge) {
-                    badge.style.borderColor = done ? '#16a34a' : '#cbb89d';
-                    badge.classList.toggle('opacity-100', done);
-                    badge.classList.toggle('scale-105', done);
-                    badge.classList.toggle('opacity-40', !done);
-                    badge.classList.toggle('grayscale', !done);
+            if (!changed && !allDone) return;
+
+            isAdvancingRound = true;
+            try {
+                if (allDone) {
+                    if (round + 1 >= QUESTIONS.length) {
+                        await updateDoc(roomRef(state.roomCode), { answers, phase: 'results', revealStoryIdx: 0, revealedCount: 0 });
+                    } else {
+                        await updateDoc(roomRef(state.roomCode), { answers, round: round + 1 });
+                    }
+                } else if (changed) {
+                    await updateDoc(roomRef(state.roomCode), { answers });
                 }
-            });
+            } catch (e) {
+                console.error('Ошибка перехода к следующему раунду:', e);
+                setTimeout(checkAdvanceRound, 500);
+            } finally {
+                isAdvancingRound = false;
+            }
         }
 
         els.submitAnswerBtn.addEventListener('click', async () => {
