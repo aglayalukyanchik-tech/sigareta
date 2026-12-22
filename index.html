@@ -556,7 +556,7 @@
 
         function renderAvatarHtml(id) {
             const av = getAvatarObj(id);
-            return `<div class="w-full h-full relative rounded-full overflow-hidden">${av.svg}<img src="${av.img}?v=2" alt="${escapeHtml(av.name)}" class="absolute inset-0 w-full h-full object-cover object-center" onerror="this.remove()"></div>`;
+            return `<div class="w-full h-full relative rounded-full overflow-hidden">${av.svg}<img src="${av.img}?v=3" alt="${escapeHtml(av.name)}" class="absolute inset-0 w-full h-full object-cover object-center" onerror="this.remove()"></div>`;
         }
 
         function isHost() {
@@ -1081,11 +1081,52 @@
         /* ============================
            8. ОЗВУЧКА И СКОРОСТЬ
         ============================ */
+        const VOICE_PRESETS = [
+            { id: 'preset:normal', label: 'Обычный (стандартный)', pitch: 1.0, rateMul: 1.0 },
+            { id: 'preset:deep', label: 'Низкий (бас / диктор)', pitch: 0.72, rateMul: 0.94 },
+            { id: 'preset:high', label: 'Высокий (звонкий)', pitch: 1.32, rateMul: 1.04 },
+            { id: 'preset:dramatic', label: 'Драматичный (медленный)', pitch: 0.85, rateMul: 0.84 },
+            { id: 'preset:fast', label: 'Бодрый (быстрый)', pitch: 1.12, rateMul: 1.18 }
+        ];
+
+        function getRuVoices() {
+            if (!('speechSynthesis' in window)) return [];
+            const all = speechSynthesis.getVoices() || [];
+            return all.filter(v => (v.lang || '').toLowerCase().startsWith('ru'));
+        }
+
         function populateVoiceSelects() {
-            const optsHtml = AI_VOICES.map(v => `<option value="${v.id}">${v.label}</option>`).join('');
-            [els.profileVoiceSelect, els.lobbyVoiceSelect, els.voiceSelect].forEach(sel => {
-                if (sel) sel.innerHTML = optsHtml;
+            const ruVoices = getRuVoices();
+            const currentVal =
+                (els.lobbyVoiceSelect && els.lobbyVoiceSelect.value) ||
+                (els.profileVoiceSelect && els.profileVoiceSelect.value) ||
+                (els.voiceSelect && els.voiceSelect.value) || '';
+
+            const items = [];
+            ruVoices.forEach(v => {
+                items.push({ id: `sys:${v.voiceURI}`, label: `🎙 ${v.name}` });
             });
+            VOICE_PRESETS.forEach(p => {
+                items.push({ id: p.id, label: `🎭 ${p.label}` });
+            });
+
+            const optsHtml = items.map(i => `<option value="${escapeHtml(i.id)}">${escapeHtml(i.label)}</option>`).join('');
+            [els.profileVoiceSelect, els.lobbyVoiceSelect, els.voiceSelect].forEach(sel => {
+                if (!sel) return;
+                sel.innerHTML = optsHtml;
+                if (currentVal && items.some(i => i.id === currentVal)) {
+                    sel.value = currentVal;
+                }
+            });
+        }
+
+        function getSelectedVoiceId() {
+            return (
+                (els.lobbyVoiceSelect && els.lobbyVoiceSelect.value) ||
+                (els.profileVoiceSelect && els.profileVoiceSelect.value) ||
+                (els.voiceSelect && els.voiceSelect.value) ||
+                'preset:normal'
+            );
         }
 
         function getSelectedSpeechRate() {
@@ -1129,15 +1170,33 @@
             stopSpeech();
             const utter = new SpeechSynthesisUtterance(text);
             utter.lang = 'ru-RU';
-            utter.rate = getSelectedSpeechRate();
-            const voices = speechSynthesis.getVoices() || [];
-            const ruVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith('ru'));
-            if (ruVoice) utter.voice = ruVoice;
+
+            const baseRate = getSelectedSpeechRate();
+            const selectedId = getSelectedVoiceId();
+            const ruVoices = getRuVoices();
+
+            if (selectedId.startsWith('sys:')) {
+                const uri = selectedId.slice(4);
+                const found = ruVoices.find(v => v.voiceURI === uri);
+                if (found) utter.voice = found;
+                utter.rate = baseRate;
+                utter.pitch = 1.0;
+            } else {
+                const preset = VOICE_PRESETS.find(p => p.id === selectedId) || VOICE_PRESETS[0];
+                if (ruVoices[0]) utter.voice = ruVoices[0];
+                utter.rate = Math.max(0.5, Math.min(2.0, baseRate * preset.rateMul));
+                utter.pitch = preset.pitch;
+            }
+
             utter.onend = stopSpeech;
             utter.onerror = stopSpeech;
             if (els.stopSpeechBtn) els.stopSpeechBtn.classList.remove('hidden');
             if (els.readStoryBtn) els.readStoryBtn.classList.add('hidden');
             speechSynthesis.speak(utter);
+        }
+
+        if ('speechSynthesis' in window && typeof speechSynthesis.onvoiceschanged !== 'undefined') {
+            speechSynthesis.onvoiceschanged = populateVoiceSelects;
         }
 
         [els.testVoiceBtn, els.lobbyTestVoiceBtn].forEach(btn => {
