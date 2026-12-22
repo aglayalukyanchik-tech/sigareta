@@ -1,175 +1,4 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Сигарета — игра с листками по кругу</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bad+Script&family=Caveat:wght@500;600;700&family=Comfortaa:wght@500;700&family=Marck+Script&family=Neucha&family=Pacifico&family=Pangolin&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --paper-base: #f0e6d2;
-            --paper-line: rgba(110, 128, 145, 0.36);
-            --paper-margin: rgba(188, 72, 62, 0.65);
-            --ink-color: #1d4ed8;
-            --ink-font: 'Caveat', 'Marck Script', cursive;
-            --line-height: 32px;
-            --margin-pos: 58px;
-        }
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body {
-            margin: 0;
-            min-height: 100vh;
-            background: radial-gradient(circle at top, #3b2d23 0%, #231912 65%, #17100b 100%);
-            font-family: 'Comfortaa', sans-serif;
-            color: #2b2119;
-            overflow-x: hidden;
-        }
-        .paper-sheet {
-            position: relative;
-            background-color: var(--paper-base);
-            background-image:
-                radial-gradient(rgba(139, 98, 60, 0.08) 1px, transparent 0),
-                linear-gradient(90deg, transparent var(--margin-pos), var(--paper-margin) var(--margin-pos), var(--paper-margin) calc(var(--margin-pos) + 1.5px), transparent calc(var(--margin-pos) + 1.5px)),
-                repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line-height) - 1px), var(--paper-line) calc(var(--line-height) - 1px), var(--paper-line) var(--line-height));
-            background-size: 18px 18px, 100% 100%, 100% 100%;
-            border-radius: 18px;
-            border: 1px solid rgba(168, 138, 104, 0.45);
-            box-shadow:
-                0 22px 48px rgba(0, 0, 0, 0.55),
-                0 4px 10px rgba(0, 0, 0, 0.28),
-                inset 0 0 0 1px rgba(255, 255, 255, 0.55),
-                inset 0 -24px 40px rgba(139, 105, 68, 0.14);
-        }
-        .paper-sheet::before {
-            content: '';
-            position: absolute;
-            top: -10px;
-            left: 50%;
-            transform: translateX(-50%) rotate(-1.5deg);
-            width: 96px;
-            height: 22px;
-            background: rgba(235, 214, 174, 0.72);
-            border: 1px dashed rgba(145, 118, 82, 0.45);
-            border-radius: 3px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.18);
-            pointer-events: none;
-        }
-        .paper-stamp {
-            position: absolute;
-            top: 14px;
-            right: 16px;
-            padding: 3px 9px;
-            border: 2px solid rgba(143, 48, 40, 0.35);
-            border-radius: 6px;
-            color: rgba(143, 48, 40, 0.55);
-            font-size: 9px;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            transform: rotate(6deg);
-            pointer-events: none;
-        }
-        .lined-textarea {
-            font-family: var(--ink-font);
-            color: var(--ink-color);
-            font-size: 1.75rem;
-            line-height: var(--line-height);
-            background: transparent;
-            border: none;
-            outline: none;
-            resize: none;
-            width: 100%;
-            min-height: 96px;
-        }
-        .avatar-option {
-            background: rgba(255, 255, 255, 0.55);
-            border: 2px solid transparent;
-            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
-        }
-        .avatar-option:hover { transform: scale(1.07) translateY(-1px); }
-        .avatar-option.selected {
-            background: #fff;
-            box-shadow: 0 6px 14px rgba(0,0,0,0.14);
-        }
-        .handwritten {
-            font-family: var(--ink-font);
-        }
-        .fold-line {
-            border-top: 1.5px dashed rgba(110, 97, 80, 0.4);
-        }
-        @keyframes fadeSlideUp {
-            from { opacity: 0; transform: translateY(14px) scale(0.985); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        @keyframes lineReveal {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .view-enter {
-            animation: fadeSlideUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-        .line-reveal {
-            animation: lineReveal 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-        button {
-            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
-        }
-        button:active:not(:disabled) {
-            transform: scale(0.97);
-        }
-        #toast {
-            animation: fadeSlideUp 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-    </style>
-</head>
-<body class="p-3 sm:p-6 flex flex-col items-center justify-start">
-
-    <!-- Тост уведомлений -->
-    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-[#2b2119] text-[#f7efe0] text-xs sm:text-sm font-semibold shadow-2xl border border-[#cbb89d]/40 text-center max-w-[90vw]"></div>
-
-    <div class="w-full max-w-2xl">
-        <!-- Заголовок -->
-        <header class="text-center mb-4 sm:mb-6">
-            <h1 class="text-3xl sm:text-5xl font-bold text-[#f7efe0] tracking-tight" style="font-family: 'Playfair Display', serif;">
-                Сигарета
-            </h1>
-            <p class="text-[11px] sm:text-xs tracking-[0.22em] uppercase text-[#d6c4a8] mt-1">
-                Пиши • Загибай • Передавай по кругу
-            </p>
-        </header>
-
-        <!-- ЭКРАН 1: ПРОФИЛЬ И ВХОД -->
-        <section id="viewProfile" class="paper-sheet p-5 sm:p-8 pl-[66px] sm:pl-[80px]">
-            <h2 class="text-xl sm:text-2xl font-bold text-[#2b2119]" style="font-family: 'Playfair Display', serif;">
-                Твой листок
-            </h2>
-            <p class="text-xs text-[#6e6150] mb-4">Выбери ник, персонажа и цвет чернил</p>
-
-            <div class="flex flex-col sm:flex-row items-center gap-4 mb-5">
-                <div id="profilePreviewAvatar" class="w-20 h-20 rounded-full border-4 bg-white overflow-hidden shrink-0 shadow"></div>
-                <div class="w-full">
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-[#6e6150] mb-1">Имя игрока</label>
-                    <input id="playerNameInput" type="text" maxlength="18" placeholder="Например, Аня"
-                        class="w-full px-4 py-2.5 rounded-xl bg-white/90 border border-[#cbb89d] text-base font-bold text-[#2b2119] focus:outline-none focus:border-[#8f3028]">
-                </div>
-            </div>
-
-            <div class="mb-4">
-                <div class="text-[11px] font-bold uppercase tracking-wider text-[#6e6150] mb-2">Аватар</div>
-                <div id="avatarGrid" class="grid grid-cols-5 gap-2"></div>
-            </div>
-
-            <div class="mb-6">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#6e6150]">Цвет чернил</span>
-                    <span id="selectedColorName" class="text-xs font-bold">Синий</span>
-                </div>
-                <div id="colorGrid" class="flex flex-wrap gap-2.5"></div>
-            </div>
-
+<!-- ... existing code ... -->
             <div class="mb-6">
                 <label for="profileVoiceSelect" class="block text-[11px] font-bold uppercase tracking-wider text-[#6e6150] mb-1.5">
                     Озвучка (русский голос)
@@ -178,424 +7,85 @@
                     <select id="profileVoiceSelect" class="flex-1 px-3 py-2.5 rounded-xl bg-white/90 border border-[#cbb89d] text-xs font-semibold text-[#2b2119] focus:outline-none focus:border-[#8f3028]">
                         <option value="">Поиск русских голосов…</option>
                     </select>
+                    <select id="profileSpeedSelect" class="px-2.5 py-2.5 rounded-xl bg-white/90 border border-[#cbb89d] text-xs font-semibold text-[#2b2119] focus:outline-none focus:border-[#8f3028]" title="Скорость озвучки">
+                        <option value="0.8">0.8×</option>
+                        <option value="1" selected>1×</option>
+                        <option value="1.2">1.2×</option>
+                        <option value="1.5">1.5×</option>
+                        <option value="1.8">1.8×</option>
+                    </select>
                     <button id="testVoiceBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-white/80 hover:bg-white border border-[#cbb89d] text-xs font-bold text-[#2b2119]" title="Проверить голос">
                         ▶ Тест
                     </button>
                 </div>
             </div>
-
-            <button id="createRoomBtn" class="w-full py-3.5 rounded-2xl bg-[#9e625a] hover:bg-[#8c524a] text-[#fff8ee] font-bold text-sm sm:text-base shadow-lg transition disabled:opacity-60 mb-3">
-                Создать комнату для друзей
-            </button>
-
-            <div class="flex gap-2">
-                <input id="joinCodeInput" type="text" maxlength="4" placeholder="ABCD"
-                    class="flex-1 px-4 py-3 rounded-2xl bg-white/90 border border-[#cbb89d] text-center font-mono font-bold uppercase tracking-widest text-base text-[#2b2119] focus:outline-none focus:border-[#2b2119]">
-                <button id="joinRoomBtn" class="px-5 sm:px-7 py-3 rounded-2xl bg-[#2b2119] hover:bg-[#3f3126] text-[#f7efe0] font-bold text-sm shadow transition disabled:opacity-60">
-                    Войти →
-                </button>
-            </div>
-        </section>
-
-        <!-- ЭКРАН 2: ЛОББИ -->
-        <section id="viewLobby" class="hidden paper-sheet p-5 sm:p-8 pl-[66px] sm:pl-[80px]">
-            <span class="paper-stamp">Комната №<span id="stampCode">----</span></span>
-            <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
-                <div>
-                    <h2 class="text-xl sm:text-2xl font-bold text-[#2b2119]" style="font-family: 'Playfair Display', serif;">
-                        Комната игры
-                    </h2>
-                    <div class="flex items-center gap-2 mt-1">
-                        <span class="text-xs text-[#6e6150]">Код для друзей:</span>
-                        <button id="copyRoomCodeBtn" class="px-3 py-1 rounded-lg bg-[#2b2119]/10 hover:bg-[#2b2119]/20 text-sm font-mono font-bold text-[#8f3028] transition" title="Скопировать код">
-                            <span id="roomCodeText">ABCD</span>
-                        </button>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button id="toggleEditProfileBtn" class="px-3 py-1.5 rounded-xl bg-white/80 hover:bg-white text-xs font-medium text-[#2b2119] border border-[#d6c4a8]">
-                        Внешность
-                    </button>
-                    <button id="leaveRoomBtn" class="px-3 py-1.5 rounded-xl bg-white/70 hover:bg-white text-xs font-medium text-[#8f3028] border border-[#d6c4a8]">
-                        ← Выйти
-                    </button>
-                </div>
-            </div>
-
-            <!-- Редактор внешности прямо в лобби -->
-            <div id="lobbyProfileEditor" class="hidden mb-5 p-3.5 rounded-2xl bg-white/75 border border-[#cbb89d]">
-                <div class="text-xs font-semibold uppercase tracking-wider text-[#6e6150] mb-2">Изменить аватар и цвет чернил</div>
-                <div id="lobbyAvatarGrid" class="grid grid-cols-5 gap-2 mb-3"></div>
-                <div id="lobbyColorGrid" class="flex flex-wrap gap-2"></div>
-            </div>
-
-            <!-- Выбор ИИ-озвучки прямо в лобби -->
-            <div class="mb-5 p-3.5 rounded-2xl bg-[#fff8ec]/80 border border-[#cbb89d] shadow-inner">
-                <div class="flex items-center justify-between mb-1.5">
-                    <label for="lobbyVoiceSelect" class="text-[11px] font-bold uppercase tracking-wider text-[#8f3028]">
-                        🎙 ИИ-озвучка (работает на всех устройствах)
-                    </label>
-                </div>
+<!-- ... existing code ... -->
                 <div class="flex gap-2">
                     <select id="lobbyVoiceSelect" class="flex-1 px-3 py-2 rounded-xl bg-white border border-[#cbb89d] text-xs font-semibold text-[#2b2119] focus:outline-none focus:border-[#8f3028]"></select>
+                    <select id="lobbySpeedSelect" class="px-2.5 py-2 rounded-xl bg-white border border-[#cbb89d] text-xs font-semibold text-[#2b2119] focus:outline-none focus:border-[#8f3028]" title="Скорость озвучки">
+                        <option value="0.8">0.8×</option>
+                        <option value="1" selected>1×</option>
+                        <option value="1.2">1.2×</option>
+                        <option value="1.5">1.5×</option>
+                        <option value="1.8">1.8×</option>
+                    </select>
                     <button id="lobbyTestVoiceBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#8f3028] hover:bg-[#a3382f] text-white text-xs font-bold shadow">
                         ▶ Тест
                     </button>
                 </div>
             </div>
-
-            <div class="mb-5">
-                <div class="flex items-center justify-between mb-2.5">
-                    <span class="text-xs font-bold uppercase tracking-wider text-[#6e6150]">
-                        Игроки (<span id="playerCountText">1</span>)
-                    </span>
-                    <button id="addBotBtn" class="hidden px-3 py-1 rounded-lg bg-[#2b2119]/10 hover:bg-[#2b2119]/20 text-xs font-semibold text-[#2b2119]">
-                        + Бот
-                    </button>
-                </div>
-                <div id="lobbyPlayersList" class="space-y-2"></div>
-            </div>
-
-            <button id="startGameBtn" class="w-full py-3.5 rounded-2xl bg-[#2b2119] hover:bg-[#3f3126] text-[#f7efe0] font-bold text-sm sm:text-base shadow-lg transition disabled:opacity-50">
-                Начать игру
-            </button>
-            <p id="lobbyWaitHint" class="hidden text-center text-xs text-[#6e6150] mt-2">
-                Ждём, пока создатель комнаты начнёт игру…
-            </p>
-        </section>
-
-        <!-- ЭКРАН 3: ИГРОВОЙ ПРОЦЕСС -->
-        <section id="viewGame" class="hidden">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
-                <div class="flex items-center gap-2">
-                    <span class="px-3 py-1 rounded-full bg-[#f0e6d2]/90 text-[#2b2119] text-xs font-bold shadow">
-                        Шаг <span id="roundNumberText">1</span> из 7
-                    </span>
-                    <span id="sheetOwnerHint" class="text-xs text-[#d6c4a8]">Листок №1</span>
-                </div>
-                <div class="flex items-center gap-2 flex-wrap justify-end">
-                    <div id="miniStatusBar" class="flex items-center gap-1.5 flex-wrap"></div>
-                    <button id="hostEndGameBtn" class="hidden px-2.5 py-1 rounded-lg bg-[#8f3028] hover:bg-[#a3382f] text-white text-[11px] font-semibold shadow">
-                        Завершить игру
-                    </button>
-                    <button id="playerLeaveGameBtn" class="px-2.5 py-1 rounded-lg bg-[#2b2119]/80 hover:bg-[#2b2119] text-[#f7efe0] text-[11px] font-semibold shadow">
-                        Покинуть
-                    </button>
-                </div>
-            </div>
-
-            <div id="activeSheet" class="paper-sheet p-5 sm:p-8 pl-[66px] sm:pl-[80px]">
-                <div id="gameInputBlock">
-                    <h2 id="currentQuestionLabel" class="text-2xl sm:text-3xl font-bold text-[#2b2119]" style="font-family: 'Playfair Display', serif;">
-                        Кто?
-                    </h2>
-                    <p id="currentQuestionHint" class="text-xs text-[#6e6150] mb-4">Например: Сонный енот</p>
-
-                    <div class="bg-white/40 rounded-xl p-2 mb-4 border border-[#cbb89d]/60">
-                        <textarea id="answerInput" rows="3" maxlength="140" class="lined-textarea" placeholder="Пиши сюда…"></textarea>
-                    </div>
-
-                    <button id="submitAnswerBtn" class="w-full py-3.5 rounded-2xl bg-[#8f3028] hover:bg-[#a3382f] text-[#fff8ee] font-bold text-sm sm:text-base shadow-lg transition">
-                        Загнуть и передать →
-                    </button>
-                </div>
-
-                <div id="gameWaitingBlock" class="hidden py-8 text-center">
-                    <div class="text-4xl mb-2">✉️</div>
-                    <h3 class="text-xl font-bold text-[#2b2119] mb-1" style="font-family: 'Playfair Display', serif;">
-                        Листок загнут!
-                    </h3>
-                    <p class="text-xs sm:text-sm text-[#6e6150]">
-                        Ждём остальных игроков…
-                    </p>
-                </div>
-            </div>
-        </section>
-
-        <!-- ЭКРАН 4: ФИНАЛЬНЫЙ РАЗВОРОТ ИСТОРИЙ -->
-        <section id="viewResults" class="hidden">
-            <div class="bg-[#f0e6d2]/95 rounded-2xl p-3 sm:p-4 mb-3 shadow-xl border border-[#cbb89d]">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <button id="prevStoryBtn" class="px-2.5 py-1 rounded-lg bg-white border border-[#cbb89d] text-xs font-bold text-[#2b2119] hover:bg-[#f7efe0] disabled:opacity-40" title="Прошлый листок">
-                            ←
-                        </button>
-                        <span class="text-sm font-bold text-[#2b2119]">
-                            Листок <span id="storyIndexText">1</span> / <span id="storyTotalText">4</span>
-                        </span>
-                        <button id="nextStoryBtn" class="px-2.5 py-1 rounded-lg bg-white border border-[#cbb89d] text-xs font-bold text-[#2b2119] hover:bg-[#f7efe0] disabled:opacity-40" title="Следующий листок">
-                            →
-                        </button>
-                        <span id="readerTurnBadge" class="px-2.5 py-0.5 rounded-full bg-[#8f3028]/15 text-[#8f3028] text-xs font-semibold">
-                            Читает: …
-                        </span>
-                    </div>
-                    <button id="playAgainBtn" class="px-3.5 py-1.5 rounded-xl bg-[#2b2119] hover:bg-[#3f3126] text-[#f7efe0] text-xs font-semibold transition">
-                        В лобби
-                    </button>
-                </div>
-
-                <!-- Очередь игроков -->
-                <div id="readersQueue" class="flex items-center gap-2 overflow-x-auto pb-1 mb-2"></div>
-
-                <!-- Озвучка -->
-                <div class="flex items-center gap-2 flex-wrap pt-2 border-t border-[#cbb89d]/60">
-                    <button id="readStoryBtn" class="px-3 py-1.5 rounded-xl bg-[#8f3028] hover:bg-[#a3382f] text-white text-xs font-semibold shadow transition">
-                        🔊 Озвучить раскрытое
-                    </button>
-                    <button id="stopSpeechBtn" class="hidden px-3 py-1.5 rounded-xl bg-[#2b2119] text-white text-xs font-semibold">
-                        ■ Стоп
-                    </button>
+<!-- ... existing code ... -->
                     <select id="voiceSelect" class="px-2.5 py-1.5 rounded-xl bg-white border border-[#cbb89d] text-[11px] text-[#2b2119] max-w-[180px] focus:outline-none focus:border-[#8f3028]" title="Выбор русского голоса">
                         <option value="">Поиск русских голосов…</option>
                     </select>
+                    <select id="speedSelect" class="px-2 py-1.5 rounded-xl bg-white border border-[#cbb89d] text-[11px] text-[#2b2119] focus:outline-none focus:border-[#8f3028]" title="Скорость озвучки">
+                        <option value="0.8">0.8×</option>
+                        <option value="1" selected>1×</option>
+                        <option value="1.2">1.2×</option>
+                        <option value="1.5">1.5×</option>
+                        <option value="1.8">1.8×</option>
+                    </select>
                 </div>
             </div>
-
-            <!-- Развёрнутый листок -->
-            <div class="paper-sheet p-5 sm:p-8 pl-[66px] sm:pl-[80px] min-h-[260px]">
-                <div id="storyLinesContainer" class="space-y-3 mb-5"></div>
-
-                <div class="text-center pt-2">
-                    <button id="revealNextLineBtn" class="hidden w-full py-3.5 rounded-2xl bg-[#8f3028] hover:bg-[#a3382f] text-white font-bold text-sm sm:text-base shadow-lg transition">
-                        Раскрыть строчку
-                    </button>
-                    <button id="nextReaderBtn" class="hidden w-full py-3.5 rounded-2xl bg-[#2b2119] hover:bg-[#3f3126] text-[#f7efe0] font-bold text-sm sm:text-base shadow-lg transition">
-                        Передать ход →
-                    </button>
-                    <p id="waitingReaderHint" class="hidden text-xs sm:text-sm text-[#6e6150] font-medium py-2"></p>
-                </div>
-            </div>
-        </section>
-    </div>
-
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyD0VL2So8vUEzafDb-yF-pKvfoCd8R6BaI",
-            authDomain: "sigareta-5d579.firebaseapp.com",
-            projectId: "sigareta-5d579",
-            storageBucket: "sigareta-5d579.firebasestorage.app",
-            messagingSenderId: "1011117923112",
-            appId: "1:1011117923112:web:bdc3e06a681fa6497e4e1d",
-            measurementId: "G-FC3FJVC0LG"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-        const roomRef = (code) => doc(db, 'rooms', code.toUpperCase());
-
-        /* ============================
-           1. ДАННЫЕ ИГРЫ
-        ============================ */
-        const QUESTIONS = [
-            { q: 'Кто?', hint: 'Например: Сонный енот', bots: ['Уставший голубь', 'Бывшая училка', 'Дед в тапочках', 'Грустный банан'] },
-            { q: 'С кем?', hint: 'Например: с говорящим кактусом', bots: ['с налоговым инспектором', 'со своим отражением', 'с плюшевым тигром', 'с соседом снизу'] },
-            { q: 'Где?', hint: 'Например: в лифте между этажами', bots: ['на крыше гаража', 'в очереди за гречкой', 'в шкафу с шубами', 'в ночном автобусе'] },
-            { q: 'Что делали?', hint: 'Например: спорили о смысле жизни', bots: ['жарили пельмени', 'танцевали ламбаду', 'искали потерянный носок', 'пели караоке'] },
-            { q: 'Первая реплика', hint: 'Например: «А ты точно врач?»', bots: ['«Только маме не говори!»', '«У тебя ус отклеился»', '«Это был не чай…»', '«Кто здесь выключил свет?»'] },
-            { q: 'Вторая реплика', hint: 'Например: «Я вообще-то бухгалтер!»', bots: ['«Поздно, я уже всё записал»', '«Не мешай, я в образе»', '«Главное — не смотреть вниз»', '«Дай хотя бы дожевать»'] },
-            { q: 'Чем всё закончилось?', hint: 'Например: приехали соседи и все подружились', bots: ['все расплакались от смеха', 'отключился свет и они заснули', 'их выгнали за шум', 'пришлось жениться'] }
-        ];
-
-        const AI_VOICES = [
-            { id: 'Kore', label: 'ИИ • Кора (уверенный, тёплый)' },
-            { id: 'Puck', label: 'ИИ • Пак (живой, весёлый)' },
-            { id: 'Charon', label: 'ИИ • Харон (спокойный, диктор)' },
-            { id: 'Aoede', label: 'ИИ • Аоэда (лёгкий, мягкий)' },
-            { id: 'Fenrir', label: 'ИИ • Фенрир (яркий, эмоциональный)' }
-        ];
-
-        const INK_COLORS = [
-            { hex: '#1d4ed8', name: 'Синий' },
-            { hex: '#1e293b', name: 'Графит' },
-            { hex: '#991b1b', name: 'Бордо' },
-            { hex: '#047857', name: 'Изумруд' },
-            { hex: '#6d28d9', name: 'Фиолетовый' },
-            { hex: '#c2410c', name: 'Ржавый' },
-            { hex: '#be185d', name: 'Малиновый' },
-            { hex: '#57534e', name: 'Сепия' }
-        ];
-
+<!-- ... existing code ... -->
         const AVATARS = [
-            { id: 'hare', name: 'Заяц', font: "'Caveat', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#efe3cf"/><ellipse cx="23" cy="18" rx="5.5" ry="13.5" fill="#fffaf0" stroke="#2b2119" stroke-width="2"/><ellipse cx="23" cy="19" rx="2.5" ry="8.5" fill="#f3c4c4"/><ellipse cx="41" cy="18" rx="5.5" ry="13.5" fill="#fffaf0" stroke="#2b2119" stroke-width="2"/><ellipse cx="41" cy="19" rx="2.5" ry="8.5" fill="#f3c4c4"/><circle cx="32" cy="37" r="14" fill="#fffaf0" stroke="#2b2119" stroke-width="2"/><ellipse cx="24" cy="39" rx="3" ry="1.8" fill="#f5b7b1" opacity="0.7"/><ellipse cx="40" cy="39" rx="3" ry="1.8" fill="#f5b7b1" opacity="0.7"/><circle cx="27" cy="34" r="2.2" fill="#2b2119"/><circle cx="27.8" cy="33.2" r="0.8" fill="#fff"/><circle cx="37" cy="34" r="2.2" fill="#2b2119"/><circle cx="37.8" cy="33.2" r="0.8" fill="#fff"/><path d="M29.5 38 Q32 40.5 34.5 38 Z" fill="#d97777"/><path d="M28 42 Q30 44 32 42 Q34 44 36 42" fill="none" stroke="#2b2119" stroke-width="1.3"/><rect x="26" y="49" width="12" height="5" rx="2" fill="#4b7b5d" stroke="#2b2119" stroke-width="1.2"/><line x1="34" y1="42" x2="51" y2="45" stroke="#fff" stroke-width="4" stroke-linecap="round"/><line x1="34" y1="42" x2="51" y2="45" stroke="#2b2119" stroke-width="1"/><line x1="34" y1="42" x2="38" y2="42.7" stroke="#d9a066" stroke-width="3"/><circle cx="52" cy="45.2" r="2" fill="#ef4444"/><path d="M53 41 Q56 36 53 31 Q50 26 54 22" fill="none" stroke="#9ca3af" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/></svg>` },
-            { id: 'wolf', name: 'Волк', font: "'Neucha', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#d6dce2"/><polygon points="17,30 21,11 30,23" fill="#6b7280" stroke="#2b2119" stroke-width="2"/><polygon points="47,30 43,11 34,23" fill="#6b7280" stroke="#2b2119" stroke-width="2"/><circle cx="32" cy="37" r="14.5" fill="#9ca3af" stroke="#2b2119" stroke-width="2"/><path d="M21 38 Q32 51 43 38 Q38 35 32 37 Q26 35 21 38 Z" fill="#e5e7eb"/><ellipse cx="32" cy="24" rx="14" ry="5.5" fill="#4b5563" stroke="#2b2119" stroke-width="1.8"/><path d="M19 25 Q32 20 45 25" fill="none" stroke="#1f2937" stroke-width="2"/><path d="M24 33 L30 35" stroke="#2b2119" stroke-width="2" stroke-linecap="round"/><circle cx="27" cy="35" r="2" fill="#2b2119"/><circle cx="37" cy="35" r="2" fill="#2b2119"/><circle cx="32" cy="40" r="3" fill="#111827"/><line x1="35" y1="44" x2="52" y2="46.5" stroke="#fff" stroke-width="3.8" stroke-linecap="round"/><line x1="35" y1="44" x2="52" y2="46.5" stroke="#2b2119" stroke-width="1"/><circle cx="53" cy="46.5" r="2" fill="#ef4444"/><path d="M54 42 Q58 36 53 31" fill="none" stroke="#6b7280" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/></svg>` },
-            { id: 'babushka', name: 'Бабка', font: "'Marck Script', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#f7ebd2"/><path d="M14 48 Q15 13 32 13 Q49 13 50 48 Z" fill="#8ea378" stroke="#2b2119" stroke-width="2"/><circle cx="22" cy="22" r="2" fill="#e76f51"/><circle cx="42" cy="22" r="2" fill="#e76f51"/><circle cx="32" cy="36" r="12.5" fill="#fed7aa" stroke="#2b2119" stroke-width="2"/><circle cx="27" cy="34" r="3.8" fill="#fff" fill-opacity="0.4" stroke="#2b2119" stroke-width="1.6"/><circle cx="37" cy="34" r="3.8" fill="#fff" fill-opacity="0.4" stroke="#2b2119" stroke-width="1.6"/><line x1="30.8" y1="34" x2="33.2" y2="34" stroke="#2b2119" stroke-width="1.5"/><circle cx="27" cy="34.2" r="1.4" fill="#2b2119"/><circle cx="37" cy="34.2" r="1.4" fill="#2b2119"/><path d="M27 42 Q32 45.5 37 42" fill="none" stroke="#2b2119" stroke-width="1.5"/><line x1="35" y1="43" x2="51" y2="41" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="35" y1="43" x2="51" y2="41" stroke="#2b2119" stroke-width="1"/><circle cx="52" cy="40.8" r="2" fill="#ef4444"/><path d="M53 37 Q56 32 52 27" fill="none" stroke="#9ca3af" stroke-width="1.7" stroke-linecap="round"/></svg>` },
-            { id: 'ded', name: 'Дед', font: "'Caveat', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#e5dfd6"/><rect x="16" y="13" width="32" height="15" rx="6" fill="#8b5a2b" stroke="#2b2119" stroke-width="2"/><rect x="19" y="18" width="26" height="8" rx="3" fill="#c29b70" stroke="#2b2119" stroke-width="1.2"/><circle cx="32" cy="36" r="13" fill="#f7c8a0" stroke="#2b2119" stroke-width="2"/><path d="M17 37 Q32 58 47 37 Q40 42 32 40 Q24 42 17 37 Z" fill="#f3f4f6" stroke="#2b2119" stroke-width="2"/><circle cx="27" cy="33" r="2" fill="#2b2119"/><circle cx="37" cy="33" r="2" fill="#2b2119"/><ellipse cx="32" cy="37" rx="3.5" ry="2.6" fill="#f0a888" stroke="#2b2119" stroke-width="1"/><line x1="34" y1="41" x2="51" y2="43.5" stroke="#fff" stroke-width="3.8" stroke-linecap="round"/><line x1="34" y1="41" x2="51" y2="43.5" stroke="#2b2119" stroke-width="1"/><circle cx="52" cy="43.5" r="2" fill="#ef4444"/><path d="M53 39 Q57 34 53 29" fill="none" stroke="#9ca3af" stroke-width="1.8" stroke-linecap="round"/></svg>` },
-            { id: 'femboy', name: 'Фембой', font: "'Bad Script', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#fae2ef"/><path d="M15 36 Q15 13 32 13 Q49 13 49 36 L45 25 L39 29 L32 21 L25 29 L19 25 Z" fill="#d8b4fe" stroke="#2b2119" stroke-width="2"/><circle cx="32" cy="36" r="12.5" fill="#ffe4d6" stroke="#2b2119" stroke-width="2"/><ellipse cx="24.5" cy="39.5" rx="3.2" ry="1.9" fill="#f472b6" opacity="0.65"/><ellipse cx="39.5" cy="39.5" rx="3.2" ry="1.9" fill="#f472b6" opacity="0.65"/><circle cx="27" cy="34.5" r="2.4" fill="#2b2119"/><circle cx="27.8" cy="33.6" r="0.9" fill="#fff"/><circle cx="37" cy="34.5" r="2.4" fill="#2b2119"/><circle cx="37.8" cy="33.6" r="0.9" fill="#fff"/><rect x="26" y="48.5" width="12" height="3.2" rx="1.5" fill="#1f2937"/><circle cx="32" cy="50" r="1.4" fill="#f9a8d4"/><line x1="34" y1="42" x2="50" y2="44.5" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="34" y1="42" x2="50" y2="44.5" stroke="#2b2119" stroke-width="1"/><circle cx="51" cy="44.5" r="2" fill="#ef4444"/><path d="M52 40 Q56 35 52 30" fill="none" stroke="#9ca3af" stroke-width="1.6" stroke-linecap="round"/></svg>` },
-            { id: 'clown', name: 'Клоун', font: "'Pacifico', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#fbf2c4"/><circle cx="17" cy="31" r="8.5" fill="#ef4444" stroke="#2b2119" stroke-width="1.6"/><circle cx="47" cy="31" r="8.5" fill="#3b82f6" stroke="#2b2119" stroke-width="1.6"/><circle cx="32" cy="36" r="13.5" fill="#fff" stroke="#2b2119" stroke-width="2"/><rect x="24" y="12" width="16" height="10" rx="2" fill="#f59e0b" stroke="#2b2119" stroke-width="1.6"/><rect x="21" y="21" width="22" height="3" rx="1" fill="#dc2626" stroke="#2b2119" stroke-width="1.2"/><circle cx="27" cy="33" r="2" fill="#2b2119"/><circle cx="37" cy="33" r="2" fill="#2b2119"/><circle cx="32" cy="37.5" r="4.2" fill="#ef4444" stroke="#2b2119" stroke-width="1"/><circle cx="30.8" cy="36.3" r="1" fill="#fff"/><path d="M25 43 Q32 48 39 43" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/><line x1="35" y1="43" x2="51" y2="45" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="35" y1="43" x2="51" y2="45" stroke="#2b2119" stroke-width="1"/><circle cx="52" cy="45" r="2" fill="#ef4444"/></svg>` },
-            { id: 'lion', name: 'Лев', font: "'Pangolin', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#faebc2"/><circle cx="32" cy="35" r="20" fill="#a14b0b" stroke="#2b2119" stroke-width="2"/><circle cx="32" cy="35" r="13.5" fill="#fbbf24" stroke="#2b2119" stroke-width="2"/><path d="M24 31 L29 33 M40 31 L35 33" stroke="#2b2119" stroke-width="1.8" stroke-linecap="round"/><circle cx="27" cy="34" r="2" fill="#2b2119"/><circle cx="37" cy="34" r="2" fill="#2b2119"/><polygon points="29,37 35,37 32,40" fill="#2b2119"/><line x1="34" y1="42" x2="52" y2="45" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/><circle cx="53" cy="45" r="2.2" fill="#ef4444"/><path d="M54 41 Q58 35 53 29" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/></svg>` },
-            { id: 'cat', name: 'Кот', font: "'Bad Script', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#dbe3ea"/><polygon points="18,31 19,13 29,24" fill="#475569" stroke="#0f172a" stroke-width="2"/><polygon points="46,31 45,13 35,24" fill="#475569" stroke="#0f172a" stroke-width="2"/><circle cx="32" cy="36.5" r="14" fill="#64748b" stroke="#0f172a" stroke-width="2"/><circle cx="27" cy="34.5" r="2.8" fill="#facc15" stroke="#0f172a" stroke-width="1"/><circle cx="37" cy="34.5" r="2.8" fill="#facc15" stroke="#0f172a" stroke-width="1"/><line x1="27" y1="32.5" x2="27" y2="36.5" stroke="#0f172a" stroke-width="1.2"/><line x1="37" y1="32.5" x2="37" y2="36.5" stroke="#0f172a" stroke-width="1.2"/><polygon points="30,38.5 34,38.5 32,40.5" fill="#f472b6"/><polygon points="24,49 40,49 32,57" fill="#dc2626" stroke="#2b2119" stroke-width="1.2"/><line x1="34" y1="42.5" x2="50" y2="45" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="34" y1="42.5" x2="50" y2="45" stroke="#2b2119" stroke-width="1"/><circle cx="51" cy="45" r="2" fill="#ef4444"/><path d="M52 40 Q56 35 52 30" fill="none" stroke="#9ca3af" stroke-width="1.6" stroke-linecap="round"/></svg>` },
-            { id: 'dog', name: 'Собака', font: "'Neucha', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#fbe4cb"/><ellipse cx="16.5" cy="35" rx="5.5" ry="11.5" fill="#8b4513" stroke="#2b2119" stroke-width="2"/><ellipse cx="47.5" cy="35" rx="5.5" ry="11.5" fill="#8b4513" stroke="#2b2119" stroke-width="2"/><circle cx="32" cy="35.5" r="14" fill="#d97706" stroke="#2b2119" stroke-width="2"/><ellipse cx="32" cy="40" rx="8" ry="6" fill="#fde68a"/><circle cx="27" cy="32.5" r="2" fill="#2b2119"/><circle cx="37" cy="32.5" r="2" fill="#2b2119"/><circle cx="32" cy="38" r="3.2" fill="#2b2119"/><ellipse cx="30" cy="44" rx="2.5" ry="3.2" fill="#f472b6" stroke="#2b2119" stroke-width="1"/><line x1="34" y1="42.5" x2="51" y2="45" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="34" y1="42.5" x2="51" y2="45" stroke="#2b2119" stroke-width="1"/><circle cx="52" cy="45" r="2" fill="#ef4444"/></svg>` },
-            { id: 'eggplant', name: 'Баклажан', font: "'Pangolin', cursive", svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#eeddfc"/><path d="M24 19 Q32 8 40 19 L36 24 L28 24 Z" fill="#16a34a" stroke="#2b2119" stroke-width="1.6"/><ellipse cx="32" cy="38" rx="13.5" ry="17.5" fill="#7e22ce" stroke="#2b2119" stroke-width="2"/><ellipse cx="26" cy="36" rx="2.5" ry="8" fill="#a855f7" opacity="0.55"/><circle cx="27" cy="33.5" r="2.5" fill="#fff"/><circle cx="27.6" cy="33.5" r="1.2" fill="#111"/><circle cx="37" cy="33.5" r="2.5" fill="#fff"/><circle cx="37.6" cy="33.5" r="1.2" fill="#111"/><line x1="34" y1="42" x2="51" y2="44.5" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="34" y1="42" x2="51" y2="44.5" stroke="#2b2119" stroke-width="1"/><circle cx="52" cy="44.5" r="2" fill="#ef4444"/><path d="M53 40 Q57 35 53 30" fill="none" stroke="#9ca3af" stroke-width="1.6" stroke-linecap="round"/></svg>` }
+            { id: 'hare', name: 'Заяц', font: "'Caveat', cursive", img: 'hare.jpg', svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#efe3cf"/><ellipse cx="23" cy="18" rx="5.5" ry="13.5" fill="#fffaf0" stroke="#2b2119" stroke-width="2"/><ellipse cx="23" cy="19" rx="2.5" ry="8.5" fill="#f3c4c4"/><ellipse cx="41" cy="18" rx="5.5" ry="13.5" fill="#fffaf0" stroke="#2b2119" stroke-width="2"/><ellipse cx="41" cy="19" rx="2.5" ry="8.5" fill="#f3c4c4"/><circle cx="32" cy="37" r="14" fill="#fffaf0" stroke="#2b2119" stroke-width="2"/><ellipse cx="24" cy="39" rx="3" ry="1.8" fill="#f5b7b1" opacity="0.7"/><ellipse cx="40" cy="39" rx="3" ry="1.8" fill="#f5b7b1" opacity="0.7"/><circle cx="27" cy="34" r="2.2" fill="#2b2119"/><circle cx="27.8" cy="33.2" r="0.8" fill="#fff"/><circle cx="37" cy="34" r="2.2" fill="#2b2119"/><circle cx="37.8" cy="33.2" r="0.8" fill="#fff"/><path d="M29.5 38 Q32 40.5 34.5 38 Z" fill="#d97777"/><path d="M28 42 Q30 44 32 42 Q34 44 36 42" fill="none" stroke="#2b2119" stroke-width="1.3"/><rect x="26" y="49" width="12" height="5" rx="2" fill="#4b7b5d" stroke="#2b2119" stroke-width="1.2"/><line x1="34" y1="42" x2="51" y2="45" stroke="#fff" stroke-width="4" stroke-linecap="round"/><line x1="34" y1="42" x2="51" y2="45" stroke="#2b2119" stroke-width="1"/><line x1="34" y1="42" x2="38" y2="42.7" stroke="#d9a066" stroke-width="3"/><circle cx="52" cy="45.2" r="2" fill="#ef4444"/><path d="M53 41 Q56 36 53 31 Q50 26 54 22" fill="none" stroke="#9ca3af" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/></svg>` },
+            { id: 'wolf', name: 'Волк', font: "'Neucha', cursive", img: 'wolf.jpg', svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#d6dce2"/><polygon points="17,30 21,11 30,23" fill="#6b7280" stroke="#2b2119" stroke-width="2"/><polygon points="47,30 43,11 34,23" fill="#6b7280" stroke="#2b2119" stroke-width="2"/><circle cx="32" cy="37" r="14.5" fill="#9ca3af" stroke="#2b2119" stroke-width="2"/><path d="M21 38 Q32 51 43 38 Q38 35 32 37 Q26 35 21 38 Z" fill="#e5e7eb"/><ellipse cx="32" cy="24" rx="14" ry="5.5" fill="#4b5563" stroke="#2b2119" stroke-width="1.8"/><path d="M19 25 Q32 20 45 25" fill="none" stroke="#1f2937" stroke-width="2"/><path d="M24 33 L30 35" stroke="#2b2119" stroke-width="2" stroke-linecap="round"/><circle cx="27" cy="35" r="2" fill="#2b2119"/><circle cx="37" cy="35" r="2" fill="#2b2119"/><circle cx="32" cy="40" r="3" fill="#111827"/><line x1="35" y1="44" x2="52" y2="46.5" stroke="#fff" stroke-width="3.8" stroke-linecap="round"/><line x1="35" y1="44" x2="52" y2="46.5" stroke="#2b2119" stroke-width="1"/><circle cx="53" cy="46.5" r="2" fill="#ef4444"/><path d="M54 42 Q58 36 53 31" fill="none" stroke="#6b7280" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/></svg>` },
+            { id: 'babushka', name: 'Бабка', font: "'Marck Script', cursive", img: 'babushka.jpg', svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#f7ebd2"/><path d="M14 48 Q15 13 32 13 Q49 13 50 48 Z" fill="#8ea378" stroke="#2b2119" stroke-width="2"/><circle cx="22" cy="22" r="2" fill="#e76f51"/><circle cx="42" cy="22" r="2" fill="#e76f51"/><circle cx="32" cy="36" r="12.5" fill="#fed7aa" stroke="#2b2119" stroke-width="2"/><circle cx="27" cy="34" r="3.8" fill="#fff" fill-opacity="0.4" stroke="#2b2119" stroke-width="1.6"/><circle cx="37" cy="34" r="3.8" fill="#fff" fill-opacity="0.4" stroke="#2b2119" stroke-width="1.6"/><line x1="30.8" y1="34" x2="33.2" y2="34" stroke="#2b2119" stroke-width="1.5"/><circle cx="27" cy="34.2" r="1.4" fill="#2b2119"/><circle cx="37" cy="34.2" r="1.4" fill="#2b2119"/><path d="M27 42 Q32 45.5 37 42" fill="none" stroke="#2b2119" stroke-width="1.5"/><line x1="35" y1="43" x2="51" y2="41" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="35" y1="43" x2="51" y2="41" stroke="#2b2119" stroke-width="1"/><circle cx="52" cy="40.8" r="2" fill="#ef4444"/><path d="M53 37 Q56 32 52 27" fill="none" stroke="#9ca3af" stroke-width="1.7" stroke-linecap="round"/></svg>` },
+            { id: 'ded', name: 'Дед', font: "'Caveat', cursive", img: 'ded.jpg', svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#e5dfd6"/><rect x="16" y="13" width="32" height="15" rx="6" fill="#8b5a2b" stroke="#2b2119" stroke-width="2"/><rect x="19" y="18" width="26" height="8" rx="3" fill="#c29b70" stroke="#2b2119" stroke-width="1.2"/><circle cx="32" cy="36" r="13" fill="#f7c8a0" stroke="#2b2119" stroke-width="2"/><path d="M17 37 Q32 58 47 37 Q40 42 32 40 Q24 42 17 37 Z" fill="#f3f4f6" stroke="#2b2119" stroke-width="2"/><circle cx="27" cy="33" r="2" fill="#2b2119"/><circle cx="37" cy="33" r="2" fill="#2b2119"/><ellipse cx="32" cy="37" rx="3.5" ry="2.6" fill="#f0a888" stroke="#2b2119" stroke-width="1"/><line x1="34" y1="41" x2="51" y2="43.5" stroke="#fff" stroke-width="3.8" stroke-linecap="round"/><line x1="34" y1="41" x2="51" y2="43.5" stroke="#2b2119" stroke-width="1"/><circle cx="52" cy="43.5" r="2" fill="#ef4444"/><path d="M53 39 Q57 34 53 29" fill="none" stroke="#9ca3af" stroke-width="1.8" stroke-linecap="round"/></svg>` },
+            { id: 'femboy', name: 'Фембой', font: "'Bad Script', cursive", img: 'femboy.jpg', svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#fae2ef"/><path d="M15 36 Q15 13 32 13 Q49 13 49 36 L45 25 L39 29 L32 21 L25 29 L19 25 Z" fill="#d8b4fe" stroke="#2b2119" stroke-width="2"/><circle cx="32" cy="36" r="12.5" fill="#ffe4d6" stroke="#2b2119" stroke-width="2"/><ellipse cx="24.5" cy="39.5" rx="3.2" ry="1.9" fill="#f472b6" opacity="0.65"/><ellipse cx="39.5" cy="39.5" rx="3.2" ry="1.9" fill="#f472b6" opacity="0.65"/><circle cx="27" cy="34.5" r="2.4" fill="#2b2119"/><circle cx="27.8" cy="33.6" r="0.9" fill="#fff"/><circle cx="37" cy="34.5" r="2.4" fill="#2b2119"/><circle cx="37.8" cy="33.6" r="0.9" fill="#fff"/><rect x="26" y="48.5" width="12" height="3.2" rx="1.5" fill="#1f2937"/><circle cx="32" cy="50" r="1.4" fill="#f9a8d4"/><line x1="34" y1="42" x2="50" y2="44.5" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="34" y1="42" x2="50" y2="44.5" stroke="#2b2119" stroke-width="1"/><circle cx="51" cy="44.5" r="2" fill="#ef4444"/><path d="M52 40 Q56 35 52 30" fill="none" stroke="#9ca3af" stroke-width="1.6" stroke-linecap="round"/></svg>` },
+            { id: 'clown', name: 'Клоун', font: "'Pacifico', cursive", img: 'clown.jpg', svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#fbf2c4"/><circle cx="17" cy="31" r="8.5" fill="#ef4444" stroke="#2b2119" stroke-width="1.6"/><circle cx="47" cy="31" r="8.5" fill="#3b82f6" stroke="#2b2119" stroke-width="1.6"/><circle cx="32" cy="36" r="13.5" fill="#fff" stroke="#2b2119" stroke-width="2"/><rect x="24" y="12" width="16" height="10" rx="2" fill="#f59e0b" stroke="#2b2119" stroke-width="1.6"/><rect x="21" y="21" width="22" height="3" rx="1" fill="#dc2626" stroke="#2b2119" stroke-width="1.2"/><circle cx="27" cy="33" r="2" fill="#2b2119"/><circle cx="37" cy="33" r="2" fill="#2b2119"/><circle cx="32" cy="37.5" r="4.2" fill="#ef4444" stroke="#2b2119" stroke-width="1"/><circle cx="30.8" cy="36.3" r="1" fill="#fff"/><path d="M25 43 Q32 48 39 43" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/><line x1="35" y1="43" x2="51" y2="45" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="35" y1="43" x2="51" y2="45" stroke="#2b2119" stroke-width="1"/><circle cx="52" cy="45" r="2" fill="#ef4444"/></svg>` },
+            { id: 'lion', name: 'Лев', font: "'Pangolin', cursive", img: 'lion.jpg', svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#faebc2"/><circle cx="32" cy="35" r="20" fill="#a14b0b" stroke="#2b2119" stroke-width="2"/><circle cx="32" cy="35" r="13.5" fill="#fbbf24" stroke="#2b2119" stroke-width="2"/><path d="M24 31 L29 33 M40 31 L35 33" stroke="#2b2119" stroke-width="1.8" stroke-linecap="round"/><circle cx="27" cy="34" r="2" fill="#2b2119"/><circle cx="37" cy="34" r="2" fill="#2b2119"/><polygon points="29,37 35,37 32,40" fill="#2b2119"/><line x1="34" y1="42" x2="52" y2="45" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/><circle cx="53" cy="45" r="2.2" fill="#ef4444"/><path d="M54 41 Q58 35 53 29" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/></svg>` },
+            { id: 'cat', name: 'Кот', font: "'Bad Script', cursive", img: 'cat.jpg', svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#dbe3ea"/><polygon points="18,31 19,13 29,24" fill="#475569" stroke="#0f172a" stroke-width="2"/><polygon points="46,31 45,13 35,24" fill="#475569" stroke="#0f172a" stroke-width="2"/><circle cx="32" cy="36.5" r="14" fill="#64748b" stroke="#0f172a" stroke-width="2"/><circle cx="27" cy="34.5" r="2.8" fill="#facc15" stroke="#0f172a" stroke-width="1"/><circle cx="37" cy="34.5" r="2.8" fill="#facc15" stroke="#0f172a" stroke-width="1"/><line x1="27" y1="32.5" x2="27" y2="36.5" stroke="#0f172a" stroke-width="1.2"/><line x1="37" y1="32.5" x2="37" y2="36.5" stroke="#0f172a" stroke-width="1.2"/><polygon points="30,38.5 34,38.5 32,40.5" fill="#f472b6"/><polygon points="24,49 40,49 32,57" fill="#dc2626" stroke="#2b2119" stroke-width="1.2"/><line x1="34" y1="42.5" x2="50" y2="45" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="34" y1="42.5" x2="50" y2="45" stroke="#2b2119" stroke-width="1"/><circle cx="51" cy="45" r="2" fill="#ef4444"/><path d="M52 40 Q56 35 52 30" fill="none" stroke="#9ca3af" stroke-width="1.6" stroke-linecap="round"/></svg>` },
+            { id: 'dog', name: 'Собака', font: "'Neucha', cursive", img: 'dog.jpg', svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#fbe4cb"/><ellipse cx="16.5" cy="35" rx="5.5" ry="11.5" fill="#8b4513" stroke="#2b2119" stroke-width="2"/><ellipse cx="47.5" cy="35" rx="5.5" ry="11.5" fill="#8b4513" stroke="#2b2119" stroke-width="2"/><circle cx="32" cy="35.5" r="14" fill="#d97706" stroke="#2b2119" stroke-width="2"/><ellipse cx="32" cy="40" rx="8" ry="6" fill="#fde68a"/><circle cx="27" cy="32.5" r="2" fill="#2b2119"/><circle cx="37" cy="32.5" r="2" fill="#2b2119"/><circle cx="32" cy="38" r="3.2" fill="#2b2119"/><ellipse cx="30" cy="44" rx="2.5" ry="3.2" fill="#f472b6" stroke="#2b2119" stroke-width="1"/><line x1="34" y1="42.5" x2="51" y2="45" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="34" y1="42.5" x2="51" y2="45" stroke="#2b2119" stroke-width="1"/><circle cx="52" cy="45" r="2" fill="#ef4444"/></svg>` },
+            { id: 'eggplant', name: 'Баклажан', font: "'Pangolin', cursive", img: 'eggplant.jpg', svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="32" fill="#eeddfc"/><path d="M24 19 Q32 8 40 19 L36 24 L28 24 Z" fill="#16a34a" stroke="#2b2119" stroke-width="1.6"/><ellipse cx="32" cy="38" rx="13.5" ry="17.5" fill="#7e22ce" stroke="#2b2119" stroke-width="2"/><ellipse cx="26" cy="36" rx="2.5" ry="8" fill="#a855f7" opacity="0.55"/><circle cx="27" cy="33.5" r="2.5" fill="#fff"/><circle cx="27.6" cy="33.5" r="1.2" fill="#111"/><circle cx="37" cy="33.5" r="2.5" fill="#fff"/><circle cx="37.6" cy="33.5" r="1.2" fill="#111"/><line x1="34" y1="42" x2="51" y2="44.5" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="34" y1="42" x2="51" y2="44.5" stroke="#2b2119" stroke-width="1"/><circle cx="52" cy="44.5" r="2" fill="#ef4444"/><path d="M53 40 Q57 35 53 30" fill="none" stroke="#9ca3af" stroke-width="1.6" stroke-linecap="round"/></svg>` }
         ];
-
-        const BOT_NAMES = ['Боря-бот', 'Клава-бот', 'Жора-бот', 'Миша-бот'];
-
-        /* ============================
-           2. СОСТОЯНИЕ ИГРЫ
-        ============================ */
-        const state = {
-            myId: 'p_' + Math.random().toString(36).slice(2, 10),
-            playerName: '',
-            avatar: 'hare',
-            color: INK_COLORS[0].hex,
-            roomCode: '',
-            roomData: null,
-            unsubscribeRoom: null,
-            currentStoryIndex: 0,
-            viewingStoryIdx: null,
-            inLobbyLocal: false,
-            lastRenderedRound: -1,
-            speechCancelled: false
-        };
-
-        /* ============================
-           3. ЭЛЕМЕНТЫ
-        ============================ */
-        const els = {
-            toast: document.getElementById('toast'),
-            viewProfile: document.getElementById('viewProfile'),
-            viewLobby: document.getElementById('viewLobby'),
-            viewGame: document.getElementById('viewGame'),
-            viewResults: document.getElementById('viewResults'),
-            profilePreviewAvatar: document.getElementById('profilePreviewAvatar'),
-            playerNameInput: document.getElementById('playerNameInput'),
-            avatarGrid: document.getElementById('avatarGrid'),
-            colorGrid: document.getElementById('colorGrid'),
-            selectedColorName: document.getElementById('selectedColorName'),
+<!-- ... existing code ... -->
             profileVoiceSelect: document.getElementById('profileVoiceSelect'),
+            profileSpeedSelect: document.getElementById('profileSpeedSelect'),
             testVoiceBtn: document.getElementById('testVoiceBtn'),
             lobbyVoiceSelect: document.getElementById('lobbyVoiceSelect'),
+            lobbySpeedSelect: document.getElementById('lobbySpeedSelect'),
             lobbyTestVoiceBtn: document.getElementById('lobbyTestVoiceBtn'),
-            stampCode: document.getElementById('stampCode'),
-            createRoomBtn: document.getElementById('createRoomBtn'),
-            joinCodeInput: document.getElementById('joinCodeInput'),
-            joinRoomBtn: document.getElementById('joinRoomBtn'),
-            roomCodeText: document.getElementById('roomCodeText'),
-            copyRoomCodeBtn: document.getElementById('copyRoomCodeBtn'),
-            toggleEditProfileBtn: document.getElementById('toggleEditProfileBtn'),
-            lobbyProfileEditor: document.getElementById('lobbyProfileEditor'),
-            lobbyAvatarGrid: document.getElementById('lobbyAvatarGrid'),
-            lobbyColorGrid: document.getElementById('lobbyColorGrid'),
-            leaveRoomBtn: document.getElementById('leaveRoomBtn'),
-            playerCountText: document.getElementById('playerCountText'),
-            addBotBtn: document.getElementById('addBotBtn'),
-            lobbyPlayersList: document.getElementById('lobbyPlayersList'),
-            startGameBtn: document.getElementById('startGameBtn'),
-            lobbyWaitHint: document.getElementById('lobbyWaitHint'),
-            roundNumberText: document.getElementById('roundNumberText'),
-            sheetOwnerHint: document.getElementById('sheetOwnerHint'),
-            miniStatusBar: document.getElementById('miniStatusBar'),
-            hostEndGameBtn: document.getElementById('hostEndGameBtn'),
-            playerLeaveGameBtn: document.getElementById('playerLeaveGameBtn'),
-            activeSheet: document.getElementById('activeSheet'),
-            gameInputBlock: document.getElementById('gameInputBlock'),
-            gameWaitingBlock: document.getElementById('gameWaitingBlock'),
-            currentQuestionLabel: document.getElementById('currentQuestionLabel'),
-            currentQuestionHint: document.getElementById('currentQuestionHint'),
-            answerInput: document.getElementById('answerInput'),
-            submitAnswerBtn: document.getElementById('submitAnswerBtn'),
-            prevStoryBtn: document.getElementById('prevStoryBtn'),
-            nextStoryBtn: document.getElementById('nextStoryBtn'),
-            storyIndexText: document.getElementById('storyIndexText'),
-            storyTotalText: document.getElementById('storyTotalText'),
-            readerTurnBadge: document.getElementById('readerTurnBadge'),
-            readersQueue: document.getElementById('readersQueue'),
+<!-- ... existing code ... -->
             readStoryBtn: document.getElementById('readStoryBtn'),
             stopSpeechBtn: document.getElementById('stopSpeechBtn'),
             voiceSelect: document.getElementById('voiceSelect'),
+            speedSelect: document.getElementById('speedSelect'),
             playAgainBtn: document.getElementById('playAgainBtn'),
-            storyLinesContainer: document.getElementById('storyLinesContainer'),
-            revealNextLineBtn: document.getElementById('revealNextLineBtn'),
-            nextReaderBtn: document.getElementById('nextReaderBtn'),
-            waitingReaderHint: document.getElementById('waitingReaderHint')
-        };
-
-        /* ============================
-           4. УТИЛИТЫ
-        ============================ */
-        let toastTimer = null;
-        function showToast(msg) {
-            els.toast.textContent = msg;
-            els.toast.classList.remove('hidden');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 3200);
-        }
-
-        function switchView(view) {
-            const map = {
-                profile: els.viewProfile,
-                lobby: els.viewLobby,
-                game: els.viewGame,
-                results: els.viewResults
-            };
-            Object.entries(map).forEach(([key, el]) => {
-                if (key === view) {
-                    if (el.classList.contains('hidden')) {
-                        el.classList.remove('hidden', 'view-enter');
-                        void el.offsetWidth;
-                        el.classList.add('view-enter');
-                    }
-                } else {
-                    el.classList.add('hidden');
-                    el.classList.remove('view-enter');
-                }
-            });
-        }
-
-        function genRoomCode() {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let code = '';
-            for (let i = 0; i < 4; i++) {
-                code += chars[Math.floor(Math.random() * chars.length)];
-            }
-            return code;
-        }
-
+<!-- ... existing code ... -->
         function getAvatarObj(id) {
             return AVATARS.find(a => a.id === id) || AVATARS[0];
         }
 
-        function isHost() {
-            return Boolean(state.roomData && state.roomData.hostId === state.myId);
+        function renderAvatarHtml(id) {
+            const av = getAvatarObj(id);
+            return `<div class="w-full h-full relative rounded-full overflow-hidden">${av.svg}<img src="${av.img}" alt="${escapeHtml(av.name)}" class="absolute inset-0 w-full h-full object-cover scale-[1.85]" style="object-position:50% 44%;" onerror="this.remove()"></div>`;
         }
-
-        function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function applyInkColor(hex) {
-            document.documentElement.style.setProperty('--ink-color', hex);
-            const colorObj = INK_COLORS.find(c => c.hex === hex) || INK_COLORS[0];
-            if (els.selectedColorName) {
-                els.selectedColorName.textContent = colorObj.name;
-                els.selectedColorName.style.color = colorObj.hex;
-            }
-        }
-
-        function applyAvatarFont(avatarId) {
-            const av = getAvatarObj(avatarId);
-            document.documentElement.style.setProperty('--ink-font', av.font);
-        }
-
-        /* ============================
-           5. ПРОФИЛЬ И ВЫБОР ВНЕШНОСТИ
-        ============================ */
-        function renderProfilePickers() {
-            applyInkColor(state.color);
-            applyAvatarFont(state.avatar);
-
+<!-- ... existing code ... -->
             if (els.profilePreviewAvatar) {
                 els.profilePreviewAvatar.style.borderColor = state.color;
-                els.profilePreviewAvatar.innerHTML = getAvatarObj(state.avatar).svg;
+                els.profilePreviewAvatar.innerHTML = renderAvatarHtml(state.avatar);
             }
 
             if (els.avatarGrid) {
@@ -609,652 +99,75 @@
                         btn.classList.add('selected');
                         btn.style.borderColor = state.color;
                     }
-                    btn.innerHTML = `<div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden">${av.svg}</div>`;
-                    btn.addEventListener('click', () => {
-                        state.avatar = av.id;
-                        renderProfilePickers();
-                    });
-                    els.avatarGrid.appendChild(btn);
-                });
-            }
-
-            if (els.colorGrid) {
-                els.colorGrid.innerHTML = '';
-                INK_COLORS.forEach(c => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.title = c.name;
-                    btn.className = 'w-8 h-8 rounded-full border-2 transition-transform';
-                    btn.style.backgroundColor = c.hex;
-                    btn.style.borderColor = c.hex === state.color ? '#2b2119' : 'rgba(255,255,255,0.9)';
-                    if (c.hex === state.color) btn.classList.add('scale-110', 'shadow');
-                    btn.addEventListener('click', () => {
-                        state.color = c.hex;
-                        renderProfilePickers();
-                    });
-                    els.colorGrid.appendChild(btn);
-                });
-            }
-        }
-
-        /* ============================
-           6. FIREBASE ЛОББИ И КОМНАТЫ
-        ============================ */
-        async function createRoom() {
-            const name = els.playerNameInput.value.trim();
-            if (!name) { showToast('Сначала введи имя!'); return; }
-            state.playerName = name;
-            els.createRoomBtn.disabled = true;
-            try {
-                const code = genRoomCode();
-                const me = { id: state.myId, name, avatar: state.avatar, color: state.color, isBot: false };
-                await setDoc(roomRef(code), {
-                    code,
-                    hostId: state.myId,
-                    phase: 'lobby',
-                    round: 0,
-                    players: [me],
-                    answers: {},
-                    storiesJson: '[]',
-                    revealStoryIdx: 0,
-                    revealedCount: 0,
-                    createdAt: Date.now()
-                });
-                subscribeToRoom(code);
-            } catch (err) {
-                console.error(err);
-                showToast('Не удалось создать комнату. Проверь Firestore Rules.');
-            } finally {
-                els.createRoomBtn.disabled = false;
-            }
-        }
-
-        async function joinRoom() {
-            const name = els.playerNameInput.value.trim();
-            const code = els.joinCodeInput.value.trim().toUpperCase();
-            if (!name) { showToast('Сначала введи имя!'); return; }
-            if (code.length < 4) { showToast('Введи 4-значный код комнаты!'); return; }
-            state.playerName = name;
-            els.joinRoomBtn.disabled = true;
-            try {
-                const snap = await getDoc(roomRef(code));
-                if (!snap.exists()) { showToast('Комната с таким кодом не найдена'); return; }
-                const data = snap.data();
-                const players = Array.isArray(data.players) ? [...data.players] : [];
-                if (!players.some(p => p.id === state.myId)) {
-                    players.push({ id: state.myId, name, avatar: state.avatar, color: state.color, isBot: false });
-                    await updateDoc(roomRef(code), { players });
-                }
-                subscribeToRoom(code);
-            } catch (err) {
-                console.error(err);
-                showToast('Ошибка входа в комнату');
-            } finally {
-                els.joinRoomBtn.disabled = false;
-            }
-        }
-
-        function subscribeToRoom(code) {
-            if (state.unsubscribeRoom) state.unsubscribeRoom();
-            state.roomCode = code.toUpperCase();
-            state.lastRenderedRound = -1;
-            state.viewingStoryIdx = null;
-            state.inLobbyLocal = false;
-
-            state.unsubscribeRoom = onSnapshot(roomRef(state.roomCode), (snap) => {
-                if (!snap.exists()) {
-                    showToast('Комната удалена');
-                    leaveRoomLocal();
-                    return;
-                }
-                state.roomData = snap.data();
-                handleRoomUpdate();
-            }, (err) => {
-                console.error(err);
-                showToast('Ошибка связи с базой данных');
-            });
-        }
-
-        async function removeSelfAndLeave() {
-            const code = state.roomCode;
-            const data = state.roomData;
-            if (code && data && Array.isArray(data.players)) {
-                try {
-                    const updatedPlayers = data.players.filter(p => p.id !== state.myId);
-                    await updateDoc(roomRef(code), { players: updatedPlayers });
-                } catch (e) {
-                    console.error(e);
-                }
-            }
-            leaveRoomLocal();
-        }
-
-        function leaveRoomLocal() {
-            if (state.unsubscribeRoom) { state.unsubscribeRoom(); state.unsubscribeRoom = null; }
-            state.roomCode = '';
-            state.roomData = null;
-            state.viewingStoryIdx = null;
-            state.inLobbyLocal = false;
-            stopSpeech();
-            switchView('profile');
-        }
-
-        window.addEventListener('beforeunload', () => {
-            if (state.roomCode && state.roomData && state.roomData.phase === 'lobby') {
-                const updatedPlayers = (state.roomData.players || []).filter(p => p.id !== state.myId);
-                updateDoc(roomRef(state.roomCode), { players: updatedPlayers }).catch(() => {});
-            }
-        });
-
-        function handleRoomUpdate() {
-            const data = state.roomData;
-            if (!data) return;
-            if (data.phase === 'lobby') {
-                state.inLobbyLocal = false;
-                state.viewingStoryIdx = null;
-                renderLobby();
-                switchView('lobby');
-            } else if (data.phase === 'playing') {
-                state.inLobbyLocal = false;
-                state.viewingStoryIdx = null;
-                renderGameRound();
-                switchView('game');
-            } else if (data.phase === 'results') {
-                if (state.inLobbyLocal) {
-                    renderLobby();
-                    switchView('lobby');
-                } else {
-                    renderResults();
-                    switchView('results');
-                }
-            }
-        }
-
-        function renderLobby() {
-            const data = state.roomData;
-            const players = data.players || [];
-            els.roomCodeText.textContent = data.code;
-            if (els.stampCode) els.stampCode.textContent = data.code;
-            els.playerCountText.textContent = players.length;
-
-            const host = isHost();
-            els.addBotBtn.classList.toggle('hidden', !host);
-            els.startGameBtn.classList.toggle('hidden', !host);
-            els.lobbyWaitHint.classList.toggle('hidden', host);
-            els.startGameBtn.disabled = players.length < 2;
-
-            els.lobbyPlayersList.innerHTML = '';
-            players.forEach((p) => {
-                const row = document.createElement('div');
-                row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/75 border border-[#d6c4a8]';
-                const av = getAvatarObj(p.avatar);
+                    btn.innerHTML = `<div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden">${renderAvatarHtml(av.id)}</div>`;
+<!-- ... existing code ... -->
                 row.innerHTML = `
                     <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 rounded-full overflow-hidden border-2 bg-white" style="border-color:${p.color}">${av.svg}</div>
+                        <div class="w-9 h-9 rounded-full overflow-hidden border-2 bg-white" style="border-color:${p.color}">${renderAvatarHtml(p.avatar)}</div>
                         <div>
-                            <div class="text-sm font-bold text-[#2b2119]">${escapeHtml(p.name)} ${p.id === state.myId ? '<span class="text-[11px] font-normal text-[#6e6150]">(ты)</span>' : ''}</div>
-                            <div class="text-[10px] text-[#6e6150]">${p.id === data.hostId ? 'Создатель' : (p.isBot ? 'Бот' : 'Игрок')}</div>
-                        </div>
-                    </div>
-                `;
-                els.lobbyPlayersList.appendChild(row);
-            });
-        }
-
-        /* Редактор внешности в лобби */
-        els.toggleEditProfileBtn.addEventListener('click', () => {
-            els.lobbyProfileEditor.classList.toggle('hidden');
-            renderLobbyProfileEditor();
-        });
-
-        async function updateMyProfileInRoom(newAvatar, newColor) {
-            state.avatar = newAvatar;
-            state.color = newColor;
-            renderProfilePickers();
-            renderLobbyProfileEditor();
-            if (!state.roomCode || !state.roomData) return;
-            const players = (state.roomData.players || []).map(p =>
-                p.id === state.myId ? { ...p, avatar: newAvatar, color: newColor } : p
-            );
-            try {
-                await updateDoc(roomRef(state.roomCode), { players });
-            } catch (e) { console.error(e); }
-        }
-
-        function renderLobbyProfileEditor() {
-            els.lobbyAvatarGrid.innerHTML = '';
-            AVATARS.forEach(av => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'avatar-option rounded-xl p-1 flex items-center justify-center';
-                if (av.id === state.avatar) { btn.classList.add('selected'); btn.style.borderColor = state.color; }
-                btn.innerHTML = `<div class="w-9 h-9 rounded-full overflow-hidden">${av.svg}</div>`;
-                btn.addEventListener('click', () => updateMyProfileInRoom(av.id, state.color));
-                els.lobbyAvatarGrid.appendChild(btn);
-            });
-            els.lobbyColorGrid.innerHTML = '';
-            INK_COLORS.forEach(c => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'w-7 h-7 rounded-full border-2 transition-transform';
-                btn.style.backgroundColor = c.hex;
-                btn.style.borderColor = c.hex === state.color ? '#2b2119' : 'rgba(255,255,255,0.9)';
-                if (c.hex === state.color) btn.classList.add('scale-110', 'shadow');
-                btn.addEventListener('click', () => updateMyProfileInRoom(state.avatar, c.hex));
-                els.lobbyColorGrid.appendChild(btn);
-            });
-        }
-
-        els.copyRoomCodeBtn.addEventListener('click', () => {
-            const ta = document.createElement('textarea');
-            ta.value = state.roomCode;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            ta.remove();
-            showToast(`Код ${state.roomCode} скопирован!`);
-        });
-
-        els.addBotBtn.addEventListener('click', async () => {
-            if (!isHost()) return;
-            const players = [...(state.roomData.players || [])];
-            const botNum = players.filter(p => p.isBot).length;
-            const bot = {
-                id: 'bot_' + Math.random().toString(36).slice(2, 8),
-                name: BOT_NAMES[botNum % BOT_NAMES.length],
-                avatar: AVATARS[(players.length + 1) % AVATARS.length].id,
-                color: INK_COLORS[(players.length + 2) % INK_COLORS.length].hex,
-                isBot: true
-            };
-            players.push(bot);
-            await updateDoc(roomRef(state.roomCode), { players });
-        });
-
-        els.startGameBtn.addEventListener('click', async () => {
-            if (!isHost()) return;
-            const players = state.roomData.players || [];
-            if (players.length < 2) { showToast('Нужно минимум 2 игрока (можно добавить бота)'); return; }
-            const emptyStories = players.map(() => []);
-            await updateDoc(roomRef(state.roomCode), {
-                phase: 'playing',
-                round: 0,
-                answers: {},
-                storiesJson: JSON.stringify(emptyStories),
-                revealStoryIdx: 0,
-                revealedCount: 0
-            });
-        });
-
-        els.leaveRoomBtn.addEventListener('click', removeSelfAndLeave);
-        els.playerLeaveGameBtn.addEventListener('click', removeSelfAndLeave);
-        els.hostEndGameBtn.addEventListener('click', async () => {
-            if (!isHost()) return;
-            await updateDoc(roomRef(state.roomCode), {
-                phase: 'lobby', round: 0, answers: {}, revealStoryIdx: 0, revealedCount: 0
-            });
-        });
-
-        /* ============================
-           9. ИИ-ОЗВУЧКА (GEMINI TTS) + ВЫБОР ГОЛОСА В ЛОББИ
-        ============================ */
-        let currentAudio = null;
-
-        function populateVoiceSelect() {
-            const selects = [els.profileVoiceSelect, els.lobbyVoiceSelect, els.voiceSelect].filter(Boolean);
-            const currentVal =
+<!-- ... existing code ... -->
+                btn.innerHTML = `<div class="w-9 h-9 rounded-full overflow-hidden">${renderAvatarHtml(av.id)}</div>`;
+<!-- ... existing code ... -->
+                badge.style.borderColor = done ? '#16a34a' : '#cbb89d';
+                badge.innerHTML = renderAvatarHtml(p.avatar);
+                els.miniStatusBar.appendChild(badge);
+<!-- ... existing code ... -->
+        function getSelectedAIVoice() {
+            return (
                 (els.lobbyVoiceSelect && els.lobbyVoiceSelect.value) ||
                 (els.profileVoiceSelect && els.profileVoiceSelect.value) ||
                 (els.voiceSelect && els.voiceSelect.value) ||
-                AI_VOICES[0].id;
-
-            selects.forEach(sel => {
-                sel.innerHTML = '';
-                AI_VOICES.forEach(v => {
-                    const opt = document.createElement('option');
-                    opt.value = v.id;
-                    opt.textContent = v.label;
-                    sel.appendChild(opt);
-                });
-                sel.value = AI_VOICES.some(v => v.id === currentVal) ? currentVal : AI_VOICES[0].id;
-            });
+                AI_VOICES[0].id
+            );
         }
 
-        function syncVoiceSelects(val) {
-            [els.profileVoiceSelect, els.lobbyVoiceSelect, els.voiceSelect].forEach(sel => {
-                if (sel && sel.value !== val) sel.value = val;
-            });
+        function getSelectedSpeechRate() {
+            const val =
+                (els.lobbySpeedSelect && els.lobbySpeedSelect.value) ||
+                (els.profileSpeedSelect && els.profileSpeedSelect.value) ||
+                (els.speedSelect && els.speedSelect.value) ||
+                '1';
+            return parseFloat(val) || 1;
         }
-
+<!-- ... existing code ... -->
         [els.profileVoiceSelect, els.lobbyVoiceSelect, els.voiceSelect].forEach(sel => {
             if (sel) sel.addEventListener('change', () => syncVoiceSelects(sel.value));
         });
 
-        function base64ToArrayBuffer(base64) {
-            const binary = atob(base64);
-            const bytes = new Uint8Array(binary.length);
-            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-            return bytes.buffer;
-        }
-
-        function pcmToWav(pcm16, sampleRate) {
-            const buffer = new ArrayBuffer(44 + pcm16.length * 2);
-            const view = new DataView(buffer);
-            const writeStr = (offset, str) => { for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i)); };
-            writeStr(0, 'RIFF');
-            view.setUint32(4, 36 + pcm16.length * 2, true);
-            writeStr(8, 'WAVE');
-            writeStr(12, 'fmt ');
-            view.setUint32(16, 16, true);
-            view.setUint16(20, 1, true);
-            view.setUint16(22, 1, true);
-            view.setUint32(24, sampleRate, true);
-            view.setUint32(28, sampleRate * 2, true);
-            view.setUint16(32, 2, true);
-            view.setUint16(34, 16, true);
-            writeStr(36, 'data');
-            view.setUint32(40, pcm16.length * 2, true);
-            let offset = 44;
-            for (let i = 0; i < pcm16.length; i++, offset += 2) view.setInt16(offset, pcm16[i], true);
-            return new Blob([view], { type: 'audio/wav' });
-        }
-
-        async function speakWithAI(text, voiceName) {
-            stopSpeech();
-            state.speechCancelled = false;
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
-            const payload = {
-                contents: [{ parts: [{ text: `Прочитай выразительно и с юмором по-русски: ${text}` }] }],
-                generationConfig: {
-                    responseModalities: ["AUDIO"],
-                    speechConfig: {
-                        voiceConfig: {
-                            prebuiltVoiceConfig: { voiceName: voiceName || AI_VOICES[0].id }
-                        }
-                    }
-                },
-                model: "gemini-2.5-flash-preview-tts"
-            };
-            const response = await fetch(apiUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+        function syncSpeedSelects(val) {
+            [els.profileSpeedSelect, els.lobbySpeedSelect, els.speedSelect].forEach(sel => {
+                if (sel && sel.value !== val) sel.value = val;
             });
-            const result = await response.json();
-            const part = result?.candidates?.[0]?.content?.parts?.[0];
-            const audioData = part?.inlineData?.data;
-            const mimeType = part?.inlineData?.mimeType || 'audio/L16;rate=24000';
-            if (!audioData) throw new Error('Пустой ответ TTS');
-            if (state.speechCancelled) return;
-            const rateMatch = mimeType.match(/rate=(\d+)/);
-            const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
-            const pcm16 = new Int16Array(base64ToArrayBuffer(audioData));
-            const wavBlob = pcmToWav(pcm16, sampleRate);
-            const audioUrl = URL.createObjectURL(wavBlob);
+        }
+
+        [els.profileSpeedSelect, els.lobbySpeedSelect, els.speedSelect].forEach(sel => {
+            if (sel) sel.addEventListener('change', () => syncSpeedSelects(sel.value));
+        });
+<!-- ... existing code ... -->
             currentAudio = new Audio(audioUrl);
+            currentAudio.playbackRate = getSelectedSpeechRate();
             currentAudio.onended = () => { URL.revokeObjectURL(audioUrl); stopSpeech(); };
             currentAudio.onerror = () => { URL.revokeObjectURL(audioUrl); stopSpeech(); };
             await currentAudio.play();
         }
-
-        function stopSpeech() {
-            state.speechCancelled = true;
-            if (currentAudio) {
-                currentAudio.pause();
-                currentAudio = null;
+        function speakWithBrowserFallback(text) {
+            if (!('speechSynthesis' in window)) {
+                showToast('Озвучка не поддерживается в этом браузере');
+                return false;
             }
-            if ('speechSynthesis' in window) speechSynthesis.cancel();
-            els.stopSpeechBtn.classList.add('hidden');
-            els.readStoryBtn.classList.remove('hidden');
-        }
-
-        function getSelectedAIVoice() {
-            return (els.lobbyVoiceSelect && els.lobbyVoiceSelect.value) ||
-                (els.voiceSelect && els.voiceSelect.value) ||
-                (els.profileVoiceSelect && els.profileVoiceSelect.value) ||
-                AI_VOICES[0].id;
-        }
-
-        async function testSelectedVoice() {
-            const voice = getSelectedAIVoice();
-            showToast('Генерирую ИИ-голос…');
-            try {
-                await speakWithAI('Привет! Я буду озвучивать ваши истории в Сигарете.', voice);
-            } catch (e) {
-                console.error(e);
-                showToast('Не удалось запустить ИИ-озвучку. Попробуй ещё раз.');
-            }
-        }
-
-        if (els.testVoiceBtn) els.testVoiceBtn.addEventListener('click', testSelectedVoice);
-        if (els.lobbyTestVoiceBtn) els.lobbyTestVoiceBtn.addEventListener('click', testSelectedVoice);
-
-        populateVoiceSelect();
-
-        els.stopSpeechBtn.addEventListener('click', stopSpeech);
-        els.readStoryBtn.addEventListener('click', async () => {
-            const data = state.roomData;
-            const stories = JSON.parse((data && data.storiesJson) || '[]');
-            const activeIdx = Math.min(data.revealStoryIdx || 0, Math.max(0, stories.length - 1));
-            const viewIdx = state.viewingStoryIdx !== null ? state.viewingStoryIdx : activeIdx;
-            const current = stories[viewIdx] || [];
-            const revealedCount = state.viewingStoryIdx !== null ? current.length : (data.revealedCount || 0);
-            if (revealedCount === 0) { showToast('Сначала раскрой хотя бы одну строчку'); return; }
-
-            const textToRead = current.slice(0, revealedCount).map(l => `${l.q} ${l.text}`).join('. ');
-            els.readStoryBtn.classList.add('hidden');
-            els.stopSpeechBtn.classList.remove('hidden');
-            try {
-                await speakWithAI(textToRead, getSelectedAIVoice());
-            } catch (e) {
-                console.error(e);
-                stopSpeech();
-                showToast('Ошибка ИИ-озвучки');
-            }
-        });
-
-        async function checkAdvanceRound() {
-            const data = state.roomData;
-            if (!data || data.phase !== 'playing') return;
-            const players = data.players || [];
-            const answers = data.answers || {};
-            const humans = players.filter(p => !p.isBot);
-            const allHumansDone = humans.every(p => Boolean(answers[p.id]));
-            if (!allHumansDone) return;
-
-            const round = data.round || 0;
-            const qObj = QUESTIONS[round];
-            const stories = JSON.parse(data.storiesJson || '[]');
-
-            players.forEach((p, idx) => {
-                const storyIdx = (idx + round) % players.length;
-                if (!stories[storyIdx]) stories[storyIdx] = [];
-                const text = p.isBot
-                    ? qObj.bots[Math.floor(Math.random() * qObj.bots.length)]
-                    : (answers[p.id] || '...');
-                stories[storyIdx].push({
-                    q: qObj.q,
-                    text,
-                    author: p.name,
-                    avatar: p.avatar,
-                    color: p.color
-                });
-            });
-
-            if (round + 1 < QUESTIONS.length) {
-                await updateDoc(roomRef(state.roomCode), {
-                    round: round + 1,
-                    answers: {},
-                    storiesJson: JSON.stringify(stories)
-                });
-            } else {
-                await updateDoc(roomRef(state.roomCode), {
-                    phase: 'results',
-                    storiesJson: JSON.stringify(stories),
-                    revealStoryIdx: 0,
-                    revealedCount: 0
-                });
-            }
-        }
-
-        /* ============================
-           8. ФИНАЛ: ПООЧЕРЁДНОЕ РАСКРЫТИЕ
-        ============================ */
-        function canControlReveal() {
-            const data = state.roomData;
-            if (!data) return false;
-            const players = data.players || [];
-            const activeIdx = data.revealStoryIdx || 0;
-            const reader = players[activeIdx % players.length];
-            if (!reader) return isHost();
-            if (reader.id === state.myId) return true;
-            if (reader.isBot && isHost()) return true;
-            return false;
-        }
-
-        function renderResults() {
-            const data = state.roomData;
-            const stories = JSON.parse((data && data.storiesJson) || '[]');
-            const players = (data && data.players) || [];
-            const total = stories.length;
-            if (total === 0) return;
-
-            const activeIdx = Math.min(data.revealStoryIdx || 0, total - 1);
-            const isViewingPast = state.viewingStoryIdx !== null && state.viewingStoryIdx !== activeIdx;
-            const storyIdx = isViewingPast ? state.viewingStoryIdx : activeIdx;
-            const current = stories[storyIdx] || [];
-            const revealedCount = isViewingPast ? current.length : (data.revealedCount || 0);
-            state.currentStoryIndex = storyIdx;
-
-            const activeReader = players[activeIdx % players.length] || { name: 'Игрок', avatar: 'hare', color: '#8f3028' };
-            const isMyTurn = !isViewingPast && canControlReveal();
-            const allRevealed = revealedCount >= current.length;
-
-            els.storyTotalText.textContent = total;
-            els.storyIndexText.textContent = storyIdx + 1;
-            els.prevStoryBtn.disabled = storyIdx <= 0;
-            els.nextStoryBtn.disabled = storyIdx >= activeIdx;
-
-            els.readerTurnBadge.textContent = isViewingPast
-                ? 'Просмотр прошлого листка'
-                : (activeReader.id === state.myId ? 'Твоя очередь раскрывать!' : `Читает: ${activeReader.name}`);
-
-            // Очередь аватаров
-            els.readersQueue.innerHTML = '';
-            players.forEach((p, idx) => {
-                const isActive = idx === activeIdx;
-                const badge = document.createElement('div');
+            speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'ru-RU';
+            utter.rate = getSelectedSpeechRate();
+            const voices = speechSynthesis.getVoices() || [];
+<!-- ... existing code ... -->
                 badge.className = `flex items-center gap-1.5 px-2.5 py-1 rounded-full shrink-0 border ${isActive ? 'bg-[#8f3028] text-white border-[#8f3028] shadow' : 'bg-white/70 text-[#2b2119] border-[#cbb89d]'}`;
-                badge.innerHTML = `<div class="w-5 h-5 rounded-full overflow-hidden bg-white">${getAvatarObj(p.avatar).svg}</div><span class="text-[11px] font-bold">${escapeHtml(p.name)}</span>`;
+                badge.innerHTML = `<div class="w-5 h-5 rounded-full overflow-hidden bg-white">${renderAvatarHtml(p.avatar)}</div><span class="text-[11px] font-bold">${escapeHtml(p.name)}</span>`;
                 els.readersQueue.appendChild(badge);
             });
-
-            // Строчки листка
-            els.storyLinesContainer.innerHTML = '';
-            current.forEach((line, idx) => {
-                const shown = idx < revealedCount;
-                const row = document.createElement('div');
-                row.className = `pt-2.5 ${idx > 0 ? 'fold-line' : ''}`;
-                if (shown) {
-                    const av = getAvatarObj(line.avatar);
-                    row.classList.add('line-reveal');
-                    row.innerHTML = `
-                        <div class="flex items-center justify-between gap-2 mb-0.5">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#6e6150]">${escapeHtml(line.q)}</span>
+<!-- ... existing code ... -->
                             <span class="flex items-center gap-1 text-[10px] text-[#6e6150]">
-                                <span class="w-4 h-4 rounded-full overflow-hidden inline-block">${av.svg}</span>
+                                <span class="w-4 h-4 rounded-full overflow-hidden inline-block">${renderAvatarHtml(line.avatar)}</span>
                                 ${escapeHtml(line.author)}
                             </span>
-                        </div>
-                        <div class="text-2xl sm:text-3xl leading-snug" style="font-family:${av.font}; color:${line.color}">
-                            ${escapeHtml(line.text)}
-                        </div>
-                    `;
-                } else {
-                    row.innerHTML = `
-                        <div class="text-[11px] font-bold uppercase tracking-wider text-[#6e6150]/60">${escapeHtml(line.q)}</div>
-                        <div class="text-sm italic text-[#6e6150]/50 py-1">— скрыто (загнуто) —</div>
-                    `;
-                }
-                els.storyLinesContainer.appendChild(row);
-            });
-
-            // Кнопки управления раскрытием
-            if (isViewingPast) {
-                els.revealNextLineBtn.classList.add('hidden');
-                els.nextReaderBtn.classList.add('hidden');
-                els.waitingReaderHint.classList.remove('hidden');
-                els.waitingReaderHint.textContent = 'Нажми «→» сверху, чтобы вернуться к текущему листку.';
-            } else if (isMyTurn) {
-                els.waitingReaderHint.classList.add('hidden');
-                if (!allRevealed) {
-                    const nextQ = current[revealedCount]?.q || 'строчку';
-                    els.revealNextLineBtn.classList.remove('hidden');
-                    els.revealNextLineBtn.textContent = `Раскрыть: «${nextQ}» (${revealedCount + 1}/${current.length})`;
-                    els.nextReaderBtn.classList.add('hidden');
-                } else {
-                    els.revealNextLineBtn.classList.add('hidden');
-                    if (storyIdx < total - 1) {
-                        const nextPlayer = players[(storyIdx + 1) % players.length];
-                        els.nextReaderBtn.classList.remove('hidden');
-                        els.nextReaderBtn.textContent = `Передать ход: ${nextPlayer ? nextPlayer.name : 'дальше'} →`;
-                    } else {
-                        els.nextReaderBtn.classList.add('hidden');
-                        els.waitingReaderHint.classList.remove('hidden');
-                        els.waitingReaderHint.textContent = 'Все листки раскрыты! Можно возвращаться в лобби.';
-                    }
-                }
-            } else {
-                els.revealNextLineBtn.classList.add('hidden');
-                els.nextReaderBtn.classList.add('hidden');
-                els.waitingReaderHint.classList.remove('hidden');
-                els.waitingReaderHint.textContent = allRevealed
-                    ? (storyIdx < total - 1 ? `Ждём, пока ${activeReader.name} передаст ход дальше…` : 'Все листки раскрыты!')
-                    : `Ждём, пока ${activeReader.name} раскроет следующую строчку…`;
-            }
-        }
-
-        els.revealNextLineBtn.addEventListener('click', async () => {
-            if (!canControlReveal()) return;
-            const nextCount = (state.roomData.revealedCount || 0) + 1;
-            await updateDoc(roomRef(state.roomCode), { revealedCount: nextCount });
-        });
-
-        els.nextReaderBtn.addEventListener('click', async () => {
-            if (!canControlReveal()) return;
-            const nextIdx = (state.roomData.revealStoryIdx || 0) + 1;
-            await updateDoc(roomRef(state.roomCode), { revealStoryIdx: nextIdx, revealedCount: 0 });
-        });
-
-        els.prevStoryBtn.addEventListener('click', () => {
-            stopSpeech();
-            const activeIdx = state.roomData?.revealStoryIdx || 0;
-            const cur = state.viewingStoryIdx !== null ? state.viewingStoryIdx : activeIdx;
-            if (cur > 0) { state.viewingStoryIdx = cur - 1; renderResults(); }
-        });
-
-        els.nextStoryBtn.addEventListener('click', () => {
-            stopSpeech();
-            const activeIdx = state.roomData?.revealStoryIdx || 0;
-            const cur = state.viewingStoryIdx !== null ? state.viewingStoryIdx : activeIdx;
-            if (cur < activeIdx) { state.viewingStoryIdx = cur + 1 === activeIdx ? null : cur + 1; renderResults(); }
-        });
-
-        els.playAgainBtn.addEventListener('click', () => {
-            stopSpeech();
-            state.inLobbyLocal = true;
-            state.viewingStoryIdx = null;
-            renderLobby();
-            switchView('lobby');
-            showToast('Ты вернулась в лобби. Остальные могут дочитывать истории.');
-        });
-
-        /* ============================
-           10. СТАРТ
-        ============================ */
-        els.createRoomBtn.addEventListener('click', createRoom);
-        els.joinRoomBtn.addEventListener('click', joinRoom);
-        renderProfilePickers();
-    </script>
-</body>
-</html>
+<!-- ... existing code ... -->
