@@ -854,9 +854,22 @@
 
         els.startGameBtn.addEventListener('click', async () => {
             if (!isHost()) return;
-            const players = state.roomData.players || [];
+            const players = [...(state.roomData.players || [])];
             if (players.length < 2) { showToast('Нужно хотя бы 2 игрока (добавь бота)'); return; }
-            await updateDoc(roomRef(state.roomCode), { phase: 'playing', round: 0, answers: {}, revealStoryIdx: 0, revealedCount: 0 });
+            const gameCount = state.roomData.gameCount || 0;
+            // После каждой игры сдвигаем очередь игроков, чтобы порядок менялся
+            if (gameCount > 0) {
+                players.push(players.shift());
+            }
+            await updateDoc(roomRef(state.roomCode), {
+                players,
+                phase: 'playing',
+                round: 0,
+                answers: {},
+                revealStoryIdx: 0,
+                revealedCount: 0,
+                gameCount: gameCount + 1
+            });
         });
 
         els.leaveRoomBtn.addEventListener('click', removeSelfAndLeave);
@@ -1012,6 +1025,8 @@
             const activeIdx = data.revealStoryIdx || 0;
             const displayIdx = state.viewingStoryIdx !== null ? state.viewingStoryIdx : activeIdx;
             const totalStories = players.length;
+            // Читаем листок другого игрока (со сдвигом на +1), чтобы не начиналось со своего «Кто?»
+            const storyIdx = totalStories > 1 ? (displayIdx + 1) % totalStories : displayIdx;
             const isViewingPast = state.viewingStoryIdx !== null && state.viewingStoryIdx < activeIdx;
             const revealedCount = isViewingPast ? QUESTIONS.length : (data.revealedCount || 0);
 
@@ -1034,7 +1049,7 @@
 
             els.storyLinesContainer.innerHTML = '';
             for (let r = 0; r < revealedCount; r++) {
-                const line = answers[`${displayIdx}_${r}`];
+                const line = answers[`${storyIdx}_${r}`];
                 if (!line) continue;
                 const av = getAvatarObj(line.avatar);
                 const el = document.createElement('div');
@@ -1232,12 +1247,14 @@
         els.readStoryBtn.addEventListener('click', () => {
             const data = state.roomData;
             if (!data) return;
+            const totalStories = (data.players || []).length;
             const active = data.revealStoryIdx || 0;
             const displayIdx = state.viewingStoryIdx !== null ? state.viewingStoryIdx : active;
+            const storyIdx = totalStories > 1 ? (displayIdx + 1) % totalStories : displayIdx;
             const revealedCount = (state.viewingStoryIdx !== null && state.viewingStoryIdx < active) ? QUESTIONS.length : (data.revealedCount || 0);
             const parts = [];
             for (let r = 0; r < revealedCount; r++) {
-                const line = (data.answers || {})[`${displayIdx}_${r}`];
+                const line = (data.answers || {})[`${storyIdx}_${r}`];
                 if (line) parts.push(line.text);
             }
             if (!parts.length) { showToast('Сначала раскрой хотя бы одну строчку!'); return; }
