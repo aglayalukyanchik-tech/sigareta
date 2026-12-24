@@ -368,6 +368,9 @@
                         <option value="1.5">1.5×</option>
                         <option value="1.8">1.8×</option>
                     </select>
+                    <button id="saveImageBtn" class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#f7efe0] border border-[#cbb89d] text-[#2b2119] text-xs font-semibold shadow-sm transition ml-auto">
+                        💾 Сохранить лист
+                    </button>
                 </div>
             </div>
 
@@ -409,131 +412,99 @@
         /* ============================
            1. ДАННЫЕ ИГРЫ
         ============================ */
-        const CHAT_NAMES = ['Пашулечка', 'Адась', 'Аглая', 'Дашка', 'Стёпа', 'Вика', 'Сестра', 'Павлик'];
+        const BOT_NAMES = ['Игрок 1', 'Игрок 2', 'Игрок 3', 'Игрок 4', 'Игрок 5', 'Игрок 6', 'Игрок 7', 'Игрок 8'];
 
         const QUESTIONS = [
             {
                 q: 'Кто?',
                 hint: 'Например: Сонный енот',
                 bots: [
-                    'Пашулечка (ор)',
-                    'Адась со щелбаном',
-                    'Аглая — гений монтажа',
-                    'Дашка в геншине',
-                    'Стёпа с пиратским вегасом',
-                    'Вика с тотальным слэем',
-                    'Беларус из Казани',
-                    'Берлинский бомж с вокзала',
-                    'Шрек в Сибири',
-                    'Солдатик без бритвы',
-                    'Зубр с модной стрижкой',
-                    'Паук на рукаве'
+                    'Сонный енот',
+                    'Уставший бариста',
+                    'Кот в шарфе',
+                    'Сосед с перфоратором',
+                    'Пингвин-бухгалтер',
+                    'Потерянный турист',
+                    'Ночной курьер',
+                    'Мастер на все руки'
                 ]
             },
             {
                 q: 'С кем?',
                 hint: 'Например: с говорящим кактусом',
                 bots: [
-                    'с богатой китаянкой',
-                    'с брестчанином в казане',
-                    'с Тайлером из твенти ван пилотс',
-                    'с Хоумлендером',
-                    'с нуар Викой и Мейв',
-                    'с лоеном из геншина',
-                    'с чубздриками на дороге',
-                    'с москалём в 5 утра',
-                    'с драйверами AMD',
-                    'с кроссовками-майонезом',
-                    'с каждым вторым другом Стёпы',
-                    'с мужиком из корчмы'
+                    'с говорящим кактусом',
+                    'с подозрительным голубем',
+                    'с бывшим одноклассником',
+                    'с роботом-пылесосом',
+                    'с дежурным по этажу',
+                    'с незнакомцем у метро',
+                    'с упрямым котом',
+                    'с главным редактором'
                 ]
             },
             {
                 q: 'Где?',
                 hint: 'Например: в лифте между этажами',
                 bots: [
-                    'в Казани на паре',
-                    'в лобби гартика в 18:00 по пл',
-                    'в польском капкуте без подписки',
-                    'на съёмках дорамы с 60 поцелуями',
-                    'в майнкрафте 18 ноября в среду',
-                    'в ванной на няшном коврике',
-                    'в очереди за золотыми монетами',
-                    'на трассе у суицидников',
-                    'в ремастере Шрека 2004 года',
-                    'в кабинете сдачи крови',
-                    'в Натлане за весну',
-                    'в фортнайте эпохи прайма'
+                    'в лифте между этажами',
+                    'на крыше гаражей',
+                    'в очереди за кофе',
+                    'в пустом вагоне метро',
+                    'на даче в дождь',
+                    'в архиве библиотеки',
+                    'на парковке супермаркета',
+                    'в зале ожидания'
                 ]
             },
             {
                 q: 'Что делали?',
                 hint: 'Например: спорили о смысле жизни',
                 bots: [
-                    'чистили паука щелбаном',
-                    'пиратили Sony Vegas',
-                    'пропивали 10 золотых в корчме',
-                    'крутили Скирк и качали Фарузан',
-                    'закрывали Nvidia в фоне',
-                    'срывали 20 откровенных дублей',
-                    'спорили про гартик и майн',
-                    'ловили панику на тросе',
-                    'делали видео с аватарками',
-                    'прощупывали почву на рандоме',
-                    'мерились компами и стримами',
-                    'вырезали сцены без гонорара'
+                    'спорили о смысле жизни',
+                    'чинили розетку изолентой',
+                    'искали второй носок',
+                    'составляли план побега',
+                    'делили последний пирожок',
+                    'репетировали речь',
+                    'перебирали старые чеки',
+                    'ждали чуда'
                 ]
             },
             {
                 q: 'Первая реплика',
                 hint: 'Например: «А ты точно врач?»',
                 bots: [
-                    '«бляяяяя как же она хороша»',
-                    '«шо он в казане забыл»',
-                    '«сука зп платить будут монетами»',
-                    '«ты шо москаль, мне в 5 утра вставать»',
-                    '«я не магу уже без ее палетав»',
-                    '«меня каждый второй ваш друг хочет трахнуть»',
-                    '«эт патамучто ты в польше»',
-                    '«скачай взломку, блен»',
-                    '«да я ведь гений монтажа»',
-                    '«а кого трахали вообще»',
-                    '«верим? 🐺»',
-                    '«кто шарит где обновлять драйвера amd»'
+                    '«А ты точно врач?»',
+                    '«Только никому не говори»',
+                    '«Кажется, мы свернули не туда»',
+                    '«У меня есть запасной план»',
+                    '«Это всё из-за обновления»',
+                    '«Подержи-ка это минуту»'
                 ]
             },
             {
                 q: 'Вторая реплика',
                 hint: 'Например: «Я вообще-то бухгалтер!»',
                 bots: [
-                    '«Не понял своего счастья!»',
-                    '«Нет времени на объяснения»',
-                    '«ОРУУУУУУУУ сука дабавь»',
-                    '«я ахуел без подписки добавлять два аудио»',
-                    '«я на рандом вкинул, прощупать почву»',
-                    '«упустил свое светлое будущее»',
-                    '«галлеоны и чаевые, ода»',
-                    '«не буду, 😐😐😐😐»',
-                    '«в мире есть да»',
-                    '«я спец время чтобы ты дома была поставил»',
-                    '«дискриминация европейцев»',
-                    '«а куда мне ещё смотреть 😌»'
+                    '«Я вообще-то бухгалтер!»',
+                    '«Сам в шоке»',
+                    '«Нам нужен ещё один кофе»',
+                    '«В инструкции такого не было»',
+                    '«Давай сделаем вид, что так и надо»',
+                    '«Звучит как отличный повод»'
                 ]
             },
             {
                 q: 'Чем всё закончилось?',
                 hint: 'Например: приехали соседи и все подружились',
                 bots: [
-                    'капкут забаговался и всё слетело 😭😭😭',
-                    'все ушли праздновать н3 и н7',
-                    'гонорар не выплатили, но 67🤣🤣',
-                    'паук выжил, а Стёпа так и не спиратил вегас',
-                    'всё равно пошли в гартик на выхах',
-                    'нацбанк выдал 15 монет и отправил в корчму',
-                    'не работает... 😭😭😭😭😭😭😭😭😭😭😭😭',
-                    'Аглая забанила всех за пинги /all',
-                    'всё списали на дискриминацию в Польше',
-                    'ковёр подошёл под пол, но меня там нет'
+                    'приехали соседи и все подружились',
+                    'свет мигнул и всё прошло',
+                    'договорились встретиться завтра',
+                    'выключили будильник и уснули',
+                    'нашли выход через чёрный ход',
+                    'оставили это на потом'
                 ]
             }
         ];
@@ -640,6 +611,7 @@
             stopSpeechBtn: document.getElementById('stopSpeechBtn'),
             voiceSelect: document.getElementById('voiceSelect'),
             speedSelect: document.getElementById('speedSelect'),
+            saveImageBtn: document.getElementById('saveImageBtn'),
             playAgainBtn: document.getElementById('playAgainBtn'),
             storyLinesContainer: document.getElementById('storyLinesContainer'),
             revealNextLineBtn: document.getElementById('revealNextLineBtn'),
@@ -684,8 +656,8 @@
 
         function applyInkColor(hex) {
             document.documentElement.style.setProperty('--ink-color', hex);
-            const found = INK_COLORS.find(c => c.hex === hex);
-            if (els.selectedColorName && found) els.selectedColorName.textContent = found.name;
+            const found = INK_COLORS.find(c => c.hex.toLowerCase() === String(hex).toLowerCase());
+            if (els.selectedColorName) els.selectedColorName.textContent = found ? found.name : hex.toUpperCase();
         }
 
         function applyAvatarFont(avatarId) {
@@ -723,12 +695,15 @@
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.title = av.name;
-                    btn.className = 'avatar-option rounded-xl p-1 flex flex-col items-center justify-center';
+                    btn.className = 'avatar-option rounded-xl p-1 flex flex-col items-center justify-center gap-0.5';
                     if (av.id === state.avatar) {
                         btn.classList.add('selected');
                         btn.style.borderColor = state.color;
                     }
-                    btn.innerHTML = `<div class="w-11 h-11 sm:w-16 sm:h-16 rounded-full overflow-hidden">${renderAvatarHtml(av.id)}</div>`;
+                    btn.innerHTML = `
+                        <div class="w-11 h-11 sm:w-16 sm:h-16 rounded-full overflow-hidden">${renderAvatarHtml(av.id)}</div>
+                        <span class="text-[11px] sm:text-xs leading-tight text-[#2b2119] truncate max-w-full" style="font-family:${av.font}; color:${av.id === state.avatar ? state.color : '#2b2119'};">${escapeHtml(av.name)}</span>
+                    `;
                     btn.addEventListener('click', () => {
                         state.avatar = av.id;
                         applyAvatarFont(av.id);
@@ -746,8 +721,8 @@
                     btn.title = c.name;
                     btn.className = 'w-8 h-8 rounded-full border-2 transition-transform';
                     btn.style.backgroundColor = c.hex;
-                    btn.style.borderColor = c.hex === state.color ? '#2b2119' : 'rgba(255,255,255,0.9)';
-                    if (c.hex === state.color) btn.classList.add('scale-110', 'shadow-md');
+                    btn.style.borderColor = c.hex.toLowerCase() === state.color.toLowerCase() ? '#2b2119' : 'rgba(255,255,255,0.9)';
+                    if (c.hex.toLowerCase() === state.color.toLowerCase()) btn.classList.add('scale-110', 'shadow-md');
                     btn.addEventListener('click', () => {
                         state.color = c.hex;
                         applyInkColor(c.hex);
@@ -755,6 +730,30 @@
                     });
                     els.colorGrid.appendChild(btn);
                 });
+
+                const customWrap = document.createElement('label');
+                customWrap.title = 'Выбрать свой цвет';
+                customWrap.className = 'relative w-8 h-8 rounded-full border-2 cursor-pointer flex items-center justify-center shadow-sm overflow-hidden transition-transform hover:scale-105';
+                const isCustom = !INK_COLORS.some(c => c.hex.toLowerCase() === state.color.toLowerCase());
+                customWrap.style.borderColor = isCustom ? '#2b2119' : 'rgba(255,255,255,0.9)';
+                customWrap.style.background = isCustom ? state.color : 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)';
+                if (isCustom) customWrap.classList.add('scale-110', 'shadow-md');
+                customWrap.innerHTML = `<span class="text-white font-bold text-sm drop-shadow pointer-events-none select-none">${isCustom ? '✓' : '+'}</span>`;
+
+                const colorInput = document.createElement('input');
+                colorInput.type = 'color';
+                colorInput.value = state.color;
+                colorInput.className = 'absolute inset-0 opacity-0 cursor-pointer w-full h-full';
+                colorInput.addEventListener('input', (e) => {
+                    state.color = e.target.value;
+                    applyInkColor(state.color);
+                    if (els.profilePreviewAvatar) els.profilePreviewAvatar.style.borderColor = state.color;
+                    customWrap.style.background = state.color;
+                    customWrap.style.borderColor = '#2b2119';
+                });
+                colorInput.addEventListener('change', () => renderProfilePickers());
+                customWrap.appendChild(colorInput);
+                els.colorGrid.appendChild(customWrap);
             }
         }
 
@@ -915,9 +914,12 @@
             AVATARS.forEach(av => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'avatar-option rounded-xl p-1 flex items-center justify-center';
+                btn.className = 'avatar-option rounded-xl p-1 flex flex-col items-center justify-center gap-0.5';
                 if (av.id === state.avatar) { btn.classList.add('selected'); btn.style.borderColor = state.color; }
-                btn.innerHTML = `<div class="w-10 h-10 sm:w-14 sm:h-14 rounded-full overflow-hidden">${renderAvatarHtml(av.id)}</div>`;
+                btn.innerHTML = `
+                    <div class="w-10 h-10 sm:w-14 sm:h-14 rounded-full overflow-hidden">${renderAvatarHtml(av.id)}</div>
+                    <span class="text-[11px] leading-tight truncate max-w-full" style="font-family:${av.font}; color:${av.id === state.avatar ? state.color : '#2b2119'};">${escapeHtml(av.name)}</span>
+                `;
                 btn.addEventListener('click', () => updateMyProfileInRoom(av.id, state.color));
                 els.lobbyAvatarGrid.appendChild(btn);
             });
@@ -927,11 +929,28 @@
                 btn.type = 'button';
                 btn.className = 'w-7 h-7 rounded-full border-2 transition-transform';
                 btn.style.backgroundColor = c.hex;
-                btn.style.borderColor = c.hex === state.color ? '#2b2119' : 'rgba(255,255,255,0.9)';
-                if (c.hex === state.color) btn.classList.add('scale-110', 'shadow');
+                btn.style.borderColor = c.hex.toLowerCase() === state.color.toLowerCase() ? '#2b2119' : 'rgba(255,255,255,0.9)';
+                if (c.hex.toLowerCase() === state.color.toLowerCase()) btn.classList.add('scale-110', 'shadow');
                 btn.addEventListener('click', () => updateMyProfileInRoom(state.avatar, c.hex));
                 els.lobbyColorGrid.appendChild(btn);
             });
+
+            const customWrap = document.createElement('label');
+            customWrap.title = 'Выбрать свой цвет';
+            customWrap.className = 'relative w-7 h-7 rounded-full border-2 cursor-pointer flex items-center justify-center shadow-sm overflow-hidden transition-transform hover:scale-105';
+            const isCustom = !INK_COLORS.some(c => c.hex.toLowerCase() === state.color.toLowerCase());
+            customWrap.style.borderColor = isCustom ? '#2b2119' : 'rgba(255,255,255,0.9)';
+            customWrap.style.background = isCustom ? state.color : 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)';
+            if (isCustom) customWrap.classList.add('scale-110', 'shadow');
+            customWrap.innerHTML = `<span class="text-white font-bold text-xs drop-shadow pointer-events-none select-none">${isCustom ? '✓' : '+'}</span>`;
+
+            const colorInput = document.createElement('input');
+            colorInput.type = 'color';
+            colorInput.value = state.color;
+            colorInput.className = 'absolute inset-0 opacity-0 cursor-pointer w-full h-full';
+            colorInput.addEventListener('change', (e) => updateMyProfileInRoom(state.avatar, e.target.value));
+            customWrap.appendChild(colorInput);
+            els.lobbyColorGrid.appendChild(customWrap);
         }
 
         async function updateMyProfileInRoom(newAvatar, newColor) {
@@ -967,8 +986,8 @@
             if (players.length >= 8) { showToast('Максимум 8 игроков'); return; }
             const av = AVATARS[players.length % AVATARS.length];
             const col = INK_COLORS[players.length % INK_COLORS.length];
-            const chatName = CHAT_NAMES[players.length % CHAT_NAMES.length];
-            players.push({ id: 'bot_' + Math.random().toString(36).slice(2, 7), name: chatName, avatar: av.id, color: col.hex, isBot: true });
+            const botName = BOT_NAMES[players.length % BOT_NAMES.length];
+            players.push({ id: 'bot_' + Math.random().toString(36).slice(2, 7), name: botName, avatar: av.id, color: col.hex, isBot: true });
             await updateDoc(roomRef(state.roomCode), { players });
         });
 
@@ -1085,7 +1104,7 @@
                     const source = candidates.length ? candidates : pool;
                     let txt = source[Math.floor(Math.random() * source.length)];
                     if (Math.random() < 0.25 && round >= 4) {
-                        const mention = CHAT_NAMES[Math.floor(Math.random() * CHAT_NAMES.length)];
+                        const mention = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
                         txt = `${txt} (${mention} в шоке)`;
                     }
                     answers[key] = { text: txt, author: p.name, avatar: p.avatar, color: p.color };
@@ -1394,6 +1413,176 @@
         });
 
         els.stopSpeechBtn.addEventListener('click', stopSpeech);
+
+        /* ============================
+           8.5. СОХРАНЕНИЕ ЛИСТА КАК PNG
+        ============================ */
+        function wrapCanvasText(ctx, text, maxWidth) {
+            const words = String(text || '').split(/\s+/);
+            const lines = [];
+            let current = '';
+            for (const word of words) {
+                const test = current ? `${current} ${word}` : word;
+                if (ctx.measureText(test).width > maxWidth && current) {
+                    lines.push(current);
+                    current = word;
+                } else {
+                    current = test;
+                }
+            }
+            if (current) lines.push(current);
+            return lines.length ? lines : [''];
+        }
+
+        async function saveStoryAsImage() {
+            const data = state.roomData;
+            if (!data) return;
+            const players = data.players || [];
+            const totalStories = players.length;
+            if (!totalStories) return;
+
+            const active = data.revealStoryIdx || 0;
+            const displayIdx = state.viewingStoryIdx !== null ? state.viewingStoryIdx : active;
+            const storyIdx = totalStories > 1 ? (displayIdx + 1) % totalStories : displayIdx;
+            const answers = data.answers || {};
+
+            const items = [];
+            for (let r = 0; r < QUESTIONS.length; r++) {
+                const line = answers[`${storyIdx}_${r}`];
+                if (line) items.push({ q: QUESTIONS[r].q, line });
+            }
+            if (!items.length) {
+                showToast('Нет ответов для сохранения');
+                return;
+            }
+
+            if (document.fonts && document.fonts.ready) {
+                try { await document.fonts.ready; } catch (e) {}
+            }
+
+            const width = 900;
+            const padLeft = 108;
+            const padRight = 56;
+            const maxTextW = width - padLeft - padRight;
+
+            const measureCanvas = document.createElement('canvas');
+            const mCtx = measureCanvas.getContext('2d');
+
+            let totalH = 150;
+            const prepared = items.map(({ q, line }) => {
+                const av = getAvatarObj(line.avatar);
+                mCtx.font = `44px ${av.font}`;
+                const wrapped = wrapCanvasText(mCtx, line.text, maxTextW);
+                const blockH = 34 + wrapped.length * 52 + 26;
+                totalH += blockH;
+                return { q, line, av, wrapped, blockH };
+            });
+            totalH += 60;
+
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(window.devicePixelRatio || 2, 2);
+            canvas.width = width * scale;
+            canvas.height = totalH * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(scale, scale);
+
+            // Бумага
+            ctx.fillStyle = '#f0e6d2';
+            ctx.fillRect(0, 0, width, totalH);
+
+            // Горизонтальные линии тетради
+            ctx.strokeStyle = 'rgba(110, 128, 145, 0.32)';
+            ctx.lineWidth = 1;
+            for (let y = 40; y < totalH; y += 36) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+
+            // Красное поле
+            ctx.strokeStyle = 'rgba(188, 72, 62, 0.6)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(82, 0);
+            ctx.lineTo(82, totalH);
+            ctx.stroke();
+
+            // Заголовок
+            ctx.fillStyle = '#2b2119';
+            ctx.font = 'bold 42px "Playfair Display", Georgia, serif';
+            ctx.fillText(`Сигарета • Листок ${displayIdx + 1}`, padLeft, 76);
+
+            ctx.fillStyle = '#6e6150';
+            ctx.font = '600 18px "Comfortaa", sans-serif';
+            const roomCodeText = state.roomCode ? `Комната: ${state.roomCode}` : '';
+            ctx.fillText(roomCodeText, padLeft, 108);
+
+            // Строчки истории
+            let y = 152;
+            prepared.forEach((item, idx) => {
+                if (idx > 0) {
+                    ctx.save();
+                    ctx.setLineDash([7, 6]);
+                    ctx.strokeStyle = 'rgba(110, 97, 80, 0.38)';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(padLeft, y - 16);
+                    ctx.lineTo(width - padRight, y - 16);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Вопрос
+                ctx.fillStyle = '#6e6150';
+                ctx.font = 'bold 15px "Comfortaa", sans-serif';
+                ctx.fillText(item.q.toUpperCase(), padLeft, y + 6);
+
+                // Автор
+                const authorLabel = item.line.author || '';
+                ctx.textAlign = 'right';
+                ctx.fillText(authorLabel, width - padRight, y + 6);
+                ctx.textAlign = 'left';
+
+                // Ответ почерком игрока
+                ctx.fillStyle = item.line.color || '#1d4ed8';
+                ctx.font = `44px ${item.av.font}`;
+                item.wrapped.forEach((wl, li) => {
+                    ctx.fillText(wl, padLeft, y + 52 + li * 52);
+                });
+
+                y += item.blockH;
+            });
+
+            // Сохранение PNG (с поддержкой Share API на телефонах)
+            canvas.toBlob(async (blob) => {
+                if (!blob) {
+                    showToast('Не удалось сформировать изображение');
+                    return;
+                }
+                const fileName = `sigareta_${state.roomCode || 'list'}_${displayIdx + 1}.png`;
+                try {
+                    const file = new File([blob], fileName, { type: 'image/png' });
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({ files: [file], title: 'Листок из игры Сигарета' });
+                        return;
+                    }
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('Лист сохранён как изображение');
+            }, 'image/png');
+        }
+
+        if (els.saveImageBtn) els.saveImageBtn.addEventListener('click', saveStoryAsImage);
 
         /* ============================
            9. ЗАПУСК
