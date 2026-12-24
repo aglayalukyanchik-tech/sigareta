@@ -1535,41 +1535,71 @@
 
                 // Вопрос
                 ctx.fillStyle = '#6e6150';
-                ctx.font = 'bold 15px "Comfortaa", sans-serif';
+                ctx.font = 'bold 14px "Comfortaa", sans-serif';
+                ctx.textAlign = 'left';
                 ctx.fillText(item.q.toUpperCase(), padLeft, y + 6);
 
                 // Автор
-                const authorLabel = item.line.author || '';
+                ctx.font = '600 14px "Comfortaa", sans-serif';
                 ctx.textAlign = 'right';
-                ctx.fillText(authorLabel, width - padRight, y + 6);
+                ctx.fillText(item.line.author || '', width - padRight, y + 6);
                 ctx.textAlign = 'left';
 
-                // Ответ почерком игрока
+                // Текст ответа
                 ctx.fillStyle = item.line.color || '#1d4ed8';
                 ctx.font = `44px ${item.av.font}`;
-                item.wrapped.forEach((wl, li) => {
-                    ctx.fillText(wl, padLeft, y + 52 + li * 52);
+                let lineY = y + 52;
+                item.wrapped.forEach((wLine) => {
+                    ctx.fillText(wLine, padLeft, lineY);
+                    lineY += 52;
                 });
 
                 y += item.blockH;
             });
 
-            // Сохранение PNG (с поддержкой Share API на телефонах)
+            // Сохранение JPG (с выбором места на ПК и Share API / галереей на телефоне)
             canvas.toBlob(async (blob) => {
                 if (!blob) {
                     showToast('Не удалось сформировать изображение');
                     return;
                 }
-                const fileName = `sigareta_${state.roomCode || 'list'}_${displayIdx + 1}.png`;
-                try {
-                    const file = new File([blob], fileName, { type: 'image/png' });
-                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                        await navigator.share({ files: [file], title: 'Листок из игры Сигарета' });
-                        return;
+                const fileName = `sigareta_${state.roomCode || 'list'}_${displayIdx + 1}.jpg`;
+                const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+                // На телефоне открываем системное меню «Поделиться» (там есть «Сохранить изображение» в галерею)
+                if (isMobile) {
+                    try {
+                        const file = new File([blob], fileName, { type: 'image/jpeg' });
+                        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                            await navigator.share({ files: [file], title: 'Листок из игры Сигарета' });
+                            return;
+                        }
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') return;
                     }
-                } catch (err) {
-                    if (err && err.name === 'AbortError') return;
                 }
+
+                // На ПК предлагаем выбрать папку и имя файла (если браузер поддерживает)
+                if (window.showSaveFilePicker) {
+                    try {
+                        const handle = await window.showSaveFilePicker({
+                            suggestedName: fileName,
+                            types: [{
+                                description: 'JPEG изображение',
+                                accept: { 'image/jpeg': ['.jpg', '.jpeg'] }
+                            }]
+                        });
+                        const writable = await handle.createWritable();
+                        await writable.write(blob);
+                        await writable.close();
+                        showToast('Лист сохранён в JPG');
+                        return;
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') return;
+                    }
+                }
+
+                // Запасной вариант — обычное скачивание JPG
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
@@ -1578,8 +1608,8 @@
                 a.click();
                 a.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
-                showToast('Лист сохранён как изображение');
-            }, 'image/png');
+                showToast('Лист сохранён в JPG');
+            }, 'image/jpeg', 0.92);
         }
 
         if (els.saveImageBtn) els.saveImageBtn.addEventListener('click', saveStoryAsImage);
